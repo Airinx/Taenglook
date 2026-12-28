@@ -22,7 +22,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python scripts/build_static.py
         env:
-          FULL_SITE_URL: ${{ vars.FULL_SITE_URL }}   # repo Settings > Variables: your Render address
+          FULL_SITE_URL: ${{ vars.FULL_SITE_URL || 'https://outfit-ideas.onrender.com' }}   # Render address (override with a repo variable)
           PAGES_PREFIX: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
         with:

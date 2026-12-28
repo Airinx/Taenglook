@@ -1,7 +1,7 @@
 # Outfit ideas
 
 **Live preview (browse only):** https://airinx.github.io/outfit-ideas/  
-**Full site (log in, post, swipe, admin):** see the Render link in the repo's About box.
+**Full site (log in, post, swipe, admin):** https://outfit-ideas.onrender.com (free plan: first visit after a quiet spell takes ~1 minute to wake up)
 
 A website where people who don't know what to wear can scroll real outfits, filter by occasion and budget, and buy every piece through its shop link. Built from our wireframes (phone + PC), design system and survey (n = 103).
 
