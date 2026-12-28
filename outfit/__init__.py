@@ -67,6 +67,8 @@ def create_app(test_config=None):
         LAZADA_USER_TOKEN=os.environ.get("LAZADA_USER_TOKEN", ""),
         LAZADA_API_URL=os.environ.get("LAZADA_API_URL", "https://api.lazada.co.th/rest"),
         SHOPEE_CUSTOM_LINK_URL="https://affiliate.shopee.co.th/offer/custom_link",
+        # Two-step verification (Google Authenticator). Off by default; set TWO_STEP=on to bring it back.
+        TWO_STEP=os.environ.get("TWO_STEP", "off").lower() in ("1", "on", "true", "yes"),
         PREVIEW_MODE=False,
         FULL_SITE_URL=os.environ.get("FULL_SITE_URL", ""),
     )
@@ -131,6 +133,7 @@ def create_app(test_config=None):
             resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return resp
 
+    app.jinja_env.globals["two_step_on"] = lambda: app.config["TWO_STEP"]
     app.jinja_env.globals["csrf_token"] = csrf_token  # also visible inside imported macros
 
     @app.context_processor

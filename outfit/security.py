@@ -5,7 +5,7 @@ import secrets
 from functools import wraps
 from urllib.parse import urlparse
 
-from flask import abort, flash, g, redirect, request, session, url_for
+from flask import current_app, abort, flash, g, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import query
@@ -72,7 +72,7 @@ def role_required(*roles):
         def wrapped(*args, **kwargs):
             if g.user["role"] not in roles:
                 abort(403)
-            if g.user["role"] == "admin" and not g.user["totp_enabled"]:
+            if current_app.config["TWO_STEP"] and g.user["role"] == "admin" and not g.user["totp_enabled"]:
                 flash("Admins must turn on two-step verification first.", "warning")
                 return redirect(url_for("account.security"))
             return view(*args, **kwargs)

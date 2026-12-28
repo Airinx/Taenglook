@@ -58,11 +58,11 @@ def begin_second_step(user):
 
 
 def finish_login(user):
-    if user["totp_enabled"]:
+    if current_app.config["TWO_STEP"] and user["totp_enabled"]:
         return begin_second_step(user)
     target = login_user(user)
     flash(f"Welcome back, {user['display_name']}.", "success")
-    if user["role"] == "admin":
+    if user["role"] == "admin" and current_app.config["TWO_STEP"] and not user["totp_enabled"]:
         return redirect(url_for("account.security"))
     return redirect(target or url_for("main.feed"))
 

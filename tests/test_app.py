@@ -118,7 +118,13 @@ def test_member_cannot_edit_someone_elses_look(app, client):
     assert client.get(f"/looks/{mint_look}/edit").status_code == 403
 
 
+def test_admin_opens_admin_without_two_step_by_default(client):
+    login(client, "admin@outfitideas.test", "Admin1234")
+    assert client.get("/admin/").status_code == 200
+
+
 def test_admin_needs_two_step_then_can_open_admin(app, client):
+    app.config["TWO_STEP"] = True
     login(client, "admin@outfitideas.test", "Admin1234")
     r = client.get("/admin/")
     assert r.status_code == 302 and "/me/security" in r.headers["Location"]
@@ -131,6 +137,7 @@ def test_admin_needs_two_step_then_can_open_admin(app, client):
 
 
 def test_two_step_login_requires_code(app, client):
+    app.config["TWO_STEP"] = True
     secret = pyotp.random_base32()
     conn = db(app)
     conn.execute("UPDATE users SET totp_secret = ?, totp_enabled = 1 WHERE email = 'mint@outfitideas.test'", (secret,))
@@ -245,6 +252,7 @@ def test_google_login_redirects_to_google(google_app, monkeypatch):
 
 # ------------------------------------------------------------ affiliate links
 def admin_client(app):
+    app.config["TWO_STEP"] = True
     client = app.test_client()
     secret = pyotp.random_base32()
     conn = db(app)

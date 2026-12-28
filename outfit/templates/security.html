@@ -8,6 +8,7 @@
     <h1>Security</h1>
   </div>
 
+  {% if two_step_on() %}
   <section class="panel" aria-labelledby="tfa-h">
     <div class="panel-head">
       <h5 id="tfa-h">Two-step verification</h5>
@@ -44,6 +45,7 @@
       </div>
     {% endif %}
   </section>
+  {% endif %}
 
   <section class="panel" aria-labelledby="google-h">
     <div class="panel-head"><h5 id="google-h">Google account</h5>
