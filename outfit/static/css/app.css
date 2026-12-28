@@ -455,3 +455,11 @@ table.data td.actions form { display: inline; }
 @media (min-width: 1024px) { .desktop-post { display: inline-flex !important; } .desktop-only-flex { display: flex !important; } }
 .desktop-only-inline { display: none; }
 @media (min-width: 1024px) { .desktop-only-inline { display: inline; } }
+.preview-banner { background: var(--ink); color: var(--surface-200); font-size: 13px; line-height: 18px; padding: 8px 0; }
+.preview-banner a { color: var(--surface-200); font-weight: 600; }
+/* GitHub Pages preview: browse by occasion only (filters need the server) */
+body.preview .filters, body.preview .feed-mobile-bar .icon-btn, body.preview .feed-head form, body.preview .topbar .search { display: none !important; }
+body.preview .feed-layout { display: block; }
+body.preview .occasion-row { display: flex !important; margin-top: var(--s4); flex-wrap: wrap; }
+body.preview .feed-summary { display: none !important; }
+body.preview .topbar .actions { margin-left: auto; }

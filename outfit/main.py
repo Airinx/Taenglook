@@ -1,5 +1,5 @@
 """Pages every role can use: feed, look, shop links, saved, swipe, compare."""
-from flask import (Blueprint, abort, flash, g, jsonify, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request,
                    session, url_for)
 
 from .db import execute, query
@@ -73,7 +73,8 @@ def active_chips(f):
 def feed():
     f = read_filters(request.args)
     page = max(1, min(request.args.get("page", 1, type=int), 20))
-    looks, count = find_looks(f, limit=PAGE * page)
+    per_page = 200 if current_app.config["PREVIEW_MODE"] else PAGE
+    looks, count = find_looks(f, limit=per_page * page)
     more_args = {k: v for k, v in request.args.lists()}
     more_args["page"] = [str(page + 1)]
     return render_template(

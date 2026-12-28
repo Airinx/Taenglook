@@ -1,5 +1,8 @@
 # Outfit ideas
 
+**Live preview (browse only):** https://airinx.github.io/outfit-ideas/  
+**Full site (log in, post, swipe, admin):** see the Render link in the repo's About box.
+
 A website where people who don't know what to wear can scroll real outfits, filter by occasion and budget, and buy every piece through its shop link. Built from our wireframes (phone + PC), design system and survey (n = 103).
 
 **Stack:** Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · Gunicorn · Docker. Why we chose each one: [docs/WHY_THIS_STACK.md](docs/WHY_THIS_STACK.md).
@@ -37,6 +40,10 @@ Demo accounts (change with `SEED_ADMIN_PASSWORD` / `SEED_MEMBER_PASSWORD`):
 | Member | mint@outfitideas.test (also kaew@, pp@, namwan@, tonkla@) | Member1234 |
 
 The admin is sent to **Security** at first log-in and must scan the QR code with Google Authenticator before admin pages open. Start over with `flask --app outfit seed --reset`.
+
+## GitHub Pages preview
+
+GitHub Pages can only host files, so `scripts/build_static.py` renders the public pages (feed, occasions, looks) from the app with demo data, and `.github/workflows/pages.yml` publishes them on every push. Log-in, posting and admin need the Python server, so those links go to the full site. Set the repo variable `FULL_SITE_URL` (Settings → Secrets and variables → Actions → Variables) to your Render address.
 
 ## Put it on GitHub
 

@@ -12,8 +12,13 @@
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}" data-logged-in="{{ '1' if current_user else '0' }}">
+<body class="{% block body_class %}{% endblock %}{% if preview_mode %} preview{% endif %}" data-logged-in="{{ '1' if current_user else '0' }}">
 {% set path = request.path %}
+{% if preview_mode %}
+<div class="preview-banner" role="note">
+  <div class="wrap">Preview on GitHub Pages: browse looks here.{% if full_site_url %} Log in, posting, saving, swipe and admin run on the <a href="{{ full_site_url }}">full site</a>.{% else %} Log in and posting run on the full site.{% endif %}</div>
+</div>
+{% endif %}
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="{{ url_for('main.feed') }}">Outfit ideas</a>

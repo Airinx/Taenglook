@@ -60,6 +60,9 @@ def create_app(test_config=None):
         SIM_PURCHASE_RATE=0.05,   # share of shop-link clicks that become a purchase
         SIM_COMMISSION=0.05,      # shop commission on each purchase
         POSTER_SHARE=0.70,        # poster gets 70%, site keeps 30%
+        # Static preview build for GitHub Pages (scripts/build_static.py).
+        PREVIEW_MODE=False,
+        FULL_SITE_URL=os.environ.get("FULL_SITE_URL", ""),
     )
     if test_config:
         app.config.update(test_config)
@@ -131,6 +134,8 @@ def create_app(test_config=None):
             "current_user": g.get("user"),
             "role": g.get("role", "guest"),
             "google_enabled": bool(app.config["GOOGLE_CLIENT_ID"]),
+            "preview_mode": app.config["PREVIEW_MODE"],
+            "full_site_url": app.config["FULL_SITE_URL"],
         }
 
     @app.template_filter("baht")
