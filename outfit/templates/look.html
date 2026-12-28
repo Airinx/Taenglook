@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_card.html" import outfit_card %}
+{% block title %}{{ look.title }} · Outfit ideas{% endblock %}
+{% block body_class %}look-page{% endblock %}
+{% block content %}
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('main.feed') }}">Feed</a> /
+    <a href="{{ url_for('main.feed', occasion=look.occasion) }}">{{ look.occasion }}</a> /
+    <span>{{ look.title }}</span>
+  </nav>
+  {% if look.status != 'live' %}
+    <div class="status-banner" role="status">
+      {% if look.status == 'draft' %}This is a draft. Only you can see it.
+      {% elif look.status == 'hidden' %}An admin hid this look from the feed. Fix the links or photo, then contact the admin team.
+      {% else %}This look was removed.{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="look-layout" style="margin-top:8px">
+    <div class="gallery" data-gallery>
+      <div class="main-photo">
+        {% if look.photos %}<img src="{{ look.photos[0] }}" alt="Full-body photo of {{ look.title }}, 1 of {{ look.photos | length }}" data-main width="600" height="800">{% endif %}
+        <span class="counter" data-counter>Full-body photo · 1/{{ look.photos | length or 1 }}</span>
+      </div>
+      {% if look.photos | length > 1 %}
+      <div class="thumbs" role="group" aria-label="Photos">
+        {% for p in look.photos %}
+          <button type="button" data-thumb="{{ p }}" data-index="{{ loop.index }}" aria-current="{{ 'true' if loop.first else 'false' }}" aria-label="Show photo {{ loop.index }}"><img src="{{ p }}" alt=""></button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="look-info">
+      <div class="poster">
+        <span class="avatar" aria-hidden="true">{{ look.display_name[:1] | upper }}</span>
+        <span><strong>@{{ look.username }}</strong> <span class="caption">· {{ look.created_at | ago }}</span></span>
+      </div>
+      <h1>{{ look.title }}</h1>
+      <div class="chips" style="gap:6px">
+        <span class="badge tag">{{ look.occasion }}</span>
+        <span class="badge tag">{{ look.style }}</span>
+        {% if look.size_label %}<span class="badge tag">{{ look.size_label }}</span>{% endif %}
+      </div>
+      <div class="look-actions">
+        <form method="post" action="{{ url_for('main.toggle_save', look_id=look.id) }}" data-save-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-secondary like-btn" type="submit" aria-pressed="{{ 'true' if look.saved else 'false' }}" data-label-on="Saved" data-label-off="Save look">
+            {{ icon('heart') }}<span>{{ 'Saved' if look.saved else 'Save look' }}</span>
+          </button>
+        </form>
+        <button class="btn btn-secondary" type="button" data-share data-title="{{ look.title }}">{{ icon('share') }}Share</button>
+        {% if is_owner %}
+          <a class="btn btn-quiet" href="{{ url_for('posts.edit', look_id=look.id) }}">{{ icon('edit') }}Edit</a>
+        {% elif look.status == 'live' %}
+          <button class="btn btn-quiet" type="button" data-open="report" data-needs-login>{{ icon('flag') }}Report</button>
+        {% endif %}
+      </div>
+
+      <div class="label" style="margin-bottom:10px">Pieces in this look</div>
+      <div class="pieces">
+        {% for item in look['items'] %}
+          <div class="piece">
+            <div class="swatch" aria-hidden="true">{{ icon('hanger') }}</div>
+            <div>
+              <div class="name">{{ item.name }}</div>
+              <div class="badges">
+                <span class="badge">{{ item.platform }}</span>
+                {% if item.link_status == 'verified' %}<span class="badge verified">{{ icon('verified') }}Verified</span>
+                {% elif item.link_status == 'broken' %}<span class="badge danger">{{ icon('warning') }}Link broken</span>
+                {% elif item.link_status == 'rejected' %}<span class="badge danger">{{ icon('warning') }}Link blocked</span>
+                {% else %}<span class="badge warning">Not checked yet</span>{% endif %}
+              </div>
+              <div class="caption">{{ item.size }}{% if item.fit_note %} · {{ item.fit_note }}{% endif %}</div>
+            </div>
+            <div class="right">
+              <div class="price">{{ item.price | baht }}</div>
+              {% if item.link_status != 'rejected' %}
+              <a class="shop" href="{{ url_for('main.go', item_id=item.id) }}" target="_blank" rel="noopener noreferrer nofollow" data-shop-link aria-label="Shop {{ item.name }} on {{ item.platform }} (opens in a new tab)">Shop {{ icon('external-link') }}</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        <div class="total-row"><span>Total · {{ look.pieces }} pieces</span><span class="price">{{ look.total | baht }}</span></div>
+      </div>
+      <div class="buybar">
+        <div class="mobile-only"><div class="caption">Total · {{ look.pieces }} pieces</div><div class="price" style="font-size:22px">{{ look.total | baht }}</div></div>
+        <button class="btn btn-primary btn-lg" type="button" data-shop-all style="flex:1">{{ icon('external-link') }}Shop all {{ look.pieces }} links</button>
+      </div>
+      <p class="caption trust-note">Links open in {{ look.platform_list | join(' and ') }}. Verified links were checked by our team. We may earn a commission when you buy, at no extra cost to you.</p>
+    </div>
+  </div>
+
+  {% if more %}
+  <section class="more-looks" aria-labelledby="more-title">
+    <h4 id="more-title">More {{ look.occasion | lower }} looks</h4>
+    <div class="grid">{% for l in more %}{{ outfit_card(l) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block sheets %}
+{% if current_user and not is_owner %}
+<form class="sheet" id="report" method="post" action="{{ url_for('main.report', look_id=look.id) }}" role="dialog" aria-modal="true" aria-labelledby="report-title">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="sheet-head">
+    <h3 id="report-title">Report this post</h3>
+    <button class="icon-btn" type="button" data-close aria-label="Close">{{ icon('close') }}</button>
+  </div>
+  <div class="sheet-body">
+    <p class="muted">Reports go to the admin team. The poster won't see who sent it.</p>
+    <fieldset class="radio-list" style="border:0;padding:0;margin:0">
+      <legend class="sr-only">Reason</legend>
+      {% for r in reasons %}
+        <label class="check"><input type="radio" name="reason" value="{{ r }}" required>{{ r }}</label>
+      {% endfor %}
+    </fieldset>
+    <label class="field" style="margin-top:16px"><span class="label-text">Tell us more (optional)</span>
+      <textarea class="input" name="details" maxlength="500"></textarea></label>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn btn-quiet" type="button" data-close>Cancel</button>
+    <button class="btn btn-danger" type="submit">Send report</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Security · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:880px">
+  <div class="page-head" style="display:block">
+    <div class="eyebrow">Account</div>
+    <h1>Security</h1>
+  </div>
+
+  <section class="panel" aria-labelledby="tfa-h">
+    <div class="panel-head">
+      <h5 id="tfa-h">Two-step verification</h5>
+      {% if user['totp_enabled'] %}<span class="badge verified">{{ icon('verified') }}On</span>{% else %}<span class="badge warning">Off</span>{% endif %}
+    </div>
+    {% if user['totp_enabled'] %}
+      <p class="muted">When you log in, we ask for your password and then a 6-digit code from Google Authenticator.</p>
+      {% if user['role'] != 'admin' %}
+      <form method="post" class="row-gap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="disable_2fa">
+        <label><span class="sr-only">Current code</span><input class="input code-input" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="7" style="font-size:18px" required></label>
+        <button class="btn btn-danger" type="submit">Turn off</button>
+      </form>
+      {% else %}<p class="caption">Admins must keep this on.</p>{% endif %}
+    {% else %}
+      {% if user['role'] == 'admin' %}<p class="status-banner" style="margin:0 0 16px">Admin pages stay locked until you turn this on.</p>{% endif %}
+      <div class="row-gap" style="align-items:flex-start;gap:24px">
+        <img class="qr" src="{{ qr }}" alt="QR code to add Outfit ideas to Google Authenticator" width="196" height="196">
+        <div style="flex:1;min-width:240px">
+          <ol style="padding-left:18px;margin:0 0 12px">
+            <li>Install <strong>Google Authenticator</strong> on your phone.</li>
+            <li>Tap <strong>+</strong> then <strong>Scan a QR code</strong>.</li>
+            <li>Enter the 6-digit code it shows.</li>
+          </ol>
+          <p class="caption">Can't scan? Enter this key: <span class="secret">{{ secret }}</span></p>
+          <form method="post" class="row-gap" style="margin-top:12px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="enable_2fa">
+            <label><span class="sr-only">6-digit code</span><input class="input code-input" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="7" required></label>
+            <button class="btn btn-primary" type="submit">Turn on</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="google-h">
+    <div class="panel-head"><h5 id="google-h">Google account</h5>
+      {% if user['google_sub'] %}<span class="badge verified">{{ icon('verified') }}Linked</span>{% else %}<span class="badge sim">Not linked</span>{% endif %}</div>
+    {% if user['google_sub'] %}
+      <p class="muted">You can log in with Google. Google confirmed that {{ user['email'] }} belongs to you.</p>
+    {% elif google_enabled %}
+      <p class="muted">Log out, then choose “Continue with Google” with the same email ({{ user['email'] }}) to link it.</p>
+    {% else %}
+      <p class="muted">Google sign-in isn't set up on this server yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="pw-h">
+    <h5 id="pw-h" style="margin-bottom:12px">{{ 'Change password' if user['password_hash'] else 'Set a password' }}</h5>
+    <form method="post" style="max-width:420px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      {% if user['password_hash'] %}<label class="field"><span class="label-text">Current password</span><input class="input" type="password" name="current" autocomplete="current-password" required></label>{% endif %}
+      <label class="field"><span class="label-text">New password</span><input class="input" type="password" name="new" autocomplete="new-password" required><span class="help">At least 8 characters with a letter and a number.</span></label>
+      <label class="field"><span class="label-text">Confirm new password</span><input class="input" type="password" name="confirm" autocomplete="new-password" required></label>
+      <button class="btn btn-primary" type="submit">Save password</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="sess-h">
+    <div class="panel-head"><h5 id="sess-h">Where you're logged in</h5>
+      {% if sessions | length > 1 %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="signout_others">
+        <button class="btn btn-secondary btn-sm" type="submit">Log out other devices</button></form>
+      {% endif %}</div>
+    <p class="caption">Sessions are kept on our server. Each one ends after {{ idle_minutes }} minutes without activity, and you'll be asked to log in again.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Device</th><th>Started (UTC)</th><th>Last active</th><th>Expires</th></tr></thead>
+      <tbody>{% for s in sessions %}
+        <tr><td>{{ s.user_agent[:60] or 'Unknown' }}{% if s.current %} <span class="badge dark">This device</span>{% endif %}<br><span class="caption">{{ s.ip }}</span></td>
+          <td class="num">{{ s.created_at }}</td><td>{{ s.last_seen | ago }}</td><td class="num">{{ s.expires_at }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

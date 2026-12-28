@@ -1,0 +1,117 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Outfit ideas{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-logged-in="{{ '1' if current_user else '0' }}">
+{% set path = request.path %}
+<header class="topbar">
+  <div class="wrap">
+    <a class="logo" href="{{ url_for('main.feed') }}">Outfit ideas</a>
+    <nav class="topnav" aria-label="Main">
+      <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>Feed</a>
+      <a href="{{ url_for('main.swipe_start') }}" {% if path.startswith('/swipe') %}aria-current="page"{% endif %}>Swipe to choose</a>
+      <a href="{{ url_for('main.saved') }}" {% if path.startswith('/saved') or path.startswith('/compare') %}aria-current="page"{% endif %}>Saved</a>
+      {% if role == 'admin' %}<a href="{{ url_for('admin.overview') }}" {% if path.startswith('/admin') %}aria-current="page"{% endif %}>Admin</a>{% endif %}
+    </nav>
+    <form class="search" action="{{ url_for('main.feed') }}" method="get" role="search">
+      <label class="search-field">
+        <span class="sr-only">Search looks</span>
+        {{ icon('search') }}
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search: minimal interview outfit under ฿1,000">
+      </label>
+    </form>
+    <div class="actions">
+      {% if current_user %}
+        <a class="btn btn-primary btn-sm desktop-post" href="{{ url_for('posts.new') }}">{{ icon('plus') }} Post a look</a>
+        <details class="menu">
+          <summary aria-label="Account menu"><span class="avatar">{{ current_user['display_name'][:1] | upper }}</span></summary>
+          <div class="menu-panel">
+            <div class="caption" style="padding:6px 12px">Signed in as <strong>@{{ current_user['username'] }}</strong>{% if role == 'admin' %} · Admin{% endif %}</div>
+            <hr>
+            <a href="{{ url_for('account.me') }}">My page</a>
+            <a href="{{ url_for('account.edit_profile') }}">Edit profile</a>
+            <a href="{{ url_for('account.security') }}">Security &amp; 2-step</a>
+            {% if role == 'admin' %}<a href="{{ url_for('admin.overview') }}">Admin dashboard</a>{% endif %}
+            <hr>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Log out</button>
+            </form>
+          </div>
+        </details>
+      {% else %}
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.login', next=request.full_path if request.endpoint not in ('auth.login', 'auth.signup') else None) }}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes" role="status" aria-live="polite">
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">
+        {{ icon({'success': 'verified', 'danger': 'warning', 'warning': 'warning'}.get(cat, 'info')) }}
+        <span>{{ msg }}</span>
+        <button type="button" data-dismiss aria-label="Dismiss">×</button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main id="main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap row-gap">
+    <span>Outfit ideas · a student project by KamLangSang Studio</span>
+    <span class="spacer"></span>
+    <span>Shop links and earnings shown here are demo data.</span>
+  </div>
+</footer>
+
+<nav class="bottomnav" aria-label="Main">
+  <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>{{ icon('home') }}Feed</a>
+  <a href="{{ url_for('main.swipe_start') }}" {% if path.startswith('/swipe') %}aria-current="page"{% endif %}>{{ icon('swipe') }}Swipe</a>
+  <a class="post-btn" href="{{ url_for('posts.new') }}" {% if path.startswith('/post') %}aria-current="page"{% endif %}><span class="plus">{{ icon('plus') }}</span>Post</a>
+  <a href="{{ url_for('main.saved') }}" {% if path.startswith('/saved') or path.startswith('/compare') %}aria-current="page"{% endif %}>{{ icon('bookmark') }}Saved</a>
+  <a href="{{ url_for('admin.overview') if role == 'admin' else url_for('account.me') }}" {% if path.startswith('/me') or path.startswith('/admin') %}aria-current="page"{% endif %}>{{ icon('user') }}{{ 'Admin' if role == 'admin' else 'Me' }}</a>
+</nav>
+
+{# Shown when a Guest tries to save, swipe, post or report (wireframe p.4) #}
+<div class="sheet-backdrop" data-backdrop></div>
+<div class="sheet" id="login-sheet" role="dialog" aria-modal="true" aria-labelledby="login-sheet-title">
+  <div class="sheet-head">
+    <h3 id="login-sheet-title">Log in to save this look</h3>
+    <button class="icon-btn" type="button" data-close aria-label="Close">{{ icon('close') }}</button>
+  </div>
+  <div class="sheet-body">
+    <p class="muted">Browsing stays free. You only need an account to save, post, swipe and report.</p>
+    <form method="post" action="{{ url_for('auth.login') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <label class="field"><span class="label-text">Email</span><input class="input" type="email" name="email" autocomplete="email" required></label>
+      <label class="field"><span class="label-text">Password</span><input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button>
+    </form>
+    <div class="divider">or</div>
+    <a class="btn btn-secondary btn-block google-btn" href="{{ url_for('auth.google_login', next=request.full_path) }}">{% from "_icons.html" import google_logo %}{{ google_logo() }} Continue with Google</a>
+    <p class="row-gap" style="margin-top:16px"><span class="muted">New here?</span> <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.signup') }}">Sign up</a></p>
+    <button class="btn btn-quiet" type="button" data-close>Not now, keep browsing</button>
+  </div>
+</div>
+{% block sheets %}{% endblock %}
+</body>
+</html>

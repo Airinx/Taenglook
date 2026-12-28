@@ -1,0 +1,26 @@
+# Deploy on Render (render.com): New > Blueprint > pick this repo.
+# Free plan: no persistent disk, so the demo data is re-created on every
+# restart. For real use, switch to a paid plan and add a disk at /data.
+services:
+  - type: web
+    name: outfit-ideas
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask --app outfit seed && gunicorn -c gunicorn.conf.py wsgi:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true          # Render makes a random one; never in GitHub
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: WEB_CONCURRENCY
+        value: "1"                   # free plan has little memory
+      - key: GOOGLE_CLIENT_ID
+        sync: false                  # you paste these in Render, not in GitHub
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false

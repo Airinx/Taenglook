@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Swipe to choose · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:880px">
+  <form action="{{ url_for('main.swipe_deck') }}" method="get" data-needs-login-form>
+    <div class="page-head" style="display:block">
+      <div class="eyebrow">Swipe to choose</div>
+      <h1>Can't decide? Pick what it's for.</h1>
+      <p class="body-lg muted" style="margin-top:12px;max-width:560px">Like the looks you'd wear and skip the rest. Then compare your favourites side by side, with the total price for each.</p>
+    </div>
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend class="sr-only">Occasion</legend>
+      <div class="tiles">
+        {% for o in occasions if counts.get(o) %}
+          <label class="tile"><input type="radio" name="occasion" value="{{ o }}" {% if loop.first %}checked{% endif %} required>
+            <span class="tile-name">{{ short.get(o, o) }}</span><span class="caption">{{ counts.get(o, 0) }} looks</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset style="border:0;padding:0;margin:24px 0 0">
+      <legend class="label" style="margin-bottom:10px">Budget (optional)</legend>
+      <div class="chips">
+        {% for key, b in budgets.items() %}
+          <label class="chip-input"><input type="radio" name="budget" value="{{ key }}" {% if key == 'any' %}checked{% endif %}><span class="chip outline">{{ b[0] }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div style="margin-top:32px"><button class="btn btn-primary btn-lg" type="submit">Start swiping</button></div>
+    {% if role == 'guest' %}<p class="caption" style="margin-top:12px">You'll need to log in so we can keep your likes.</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

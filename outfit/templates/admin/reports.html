@@ -1,0 +1,14 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_report_rows.html" import report_table %}
+{% block admin %}
+<div class="page-head" style="padding-top:0"><h1>Reported posts</h1></div>
+<div class="panel">{{ report_table(reports) }}</div>
+{% for r in reports %}
+<div class="panel">
+  <h6 style="margin-bottom:8px">{{ r.title }}</h6>
+  {% for d in details.get(r.id, []) %}
+    <p style="margin:0 0 8px"><span class="badge tag">{{ d.reason }}</span> <span class="caption">by @{{ d.reporter or 'deleted user' }} · {{ d.created_at | ago }}</span>{% if d.details %}<br>{{ d.details }}{% endif %}</p>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_report_rows.html" import link_table %}
+{% block admin %}
+<div class="page-head" style="padding-top:0"><h1>Posts &amp; links</h1></div>
+<div class="panel">
+  <div class="panel-head"><h5>Links waiting for verification · {{ links | length }}</h5></div>
+  <p class="caption">Open each link, check it goes to the real item at the shown price, then verify it. Rejected links are blocked for everyone.</p>
+  {{ link_table(links) }}
+</div>
+<div class="panel">
+  <div class="tabs chips">
+    {% for s in ['live', 'hidden', 'draft', 'removed'] %}<a class="chip{% if status == s %} on{% endif %}" href="{{ url_for('admin.posts', status=s) }}">{{ s | capitalize }} · {{ counts.get(s, 0) }}</a>{% endfor %}
+  </div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Post</th><th>Occasion</th><th>Total</th><th>Links</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>{% for l in looks %}
+      <tr><td><a class="strong" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a><br><span class="caption">@{{ l.username }} · {{ l.created_at | ago }}</span></td>
+        <td>{{ l.occasion }}</td><td class="num">{{ l.total | baht }}</td><td>{{ l.verified_count }} of {{ l.pieces }} verified</td>
+        <td class="actions">
+          {% set acts = [('hide', 'Hide', 'btn-secondary'), ('remove', 'Remove', 'btn-danger')] if status == 'live' else ([('restore', 'Restore', 'btn-secondary')] if status in ('hidden', 'removed') else []) %}
+          {% for act, label, cls in acts %}<form method="post" action="{{ url_for('admin.moderate', look_id=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}"><button class="btn btn-sm {{ cls }}" type="submit">{{ label }}</button></form>{% endfor %}
+        </td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No {{ status }} posts.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

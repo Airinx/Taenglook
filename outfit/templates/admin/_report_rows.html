@@ -1,0 +1,34 @@
+{% macro report_table(reports) %}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Post</th><th>Top reason</th><th>Reports</th><th>Links</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>{% for r in reports %}
+    <tr>
+      <td><a class="strong" href="{{ url_for('main.look', look_id=r.id) }}">{{ r.title }}</a><br><span class="caption">@{{ r.username }} · {{ r.pieces }} pieces{% if r.status != 'live' %} · {{ r.status }}{% endif %}</span></td>
+      <td>{{ r.top_reason }}</td>
+      <td><span class="badge danger">{{ r.n }}</span></td>
+      <td>{% if r.broken %}<span class="badge danger">{{ r.broken }} broken</span>{% elif r.verified == r.pieces %}<span class="badge verified">{{ r.verified }} verified</span>{% else %}<span class="badge warning">{{ r.pieces - r.verified }} unverified</span>{% endif %}</td>
+      <td class="actions">
+        <a class="btn btn-quiet btn-sm" href="{{ url_for('main.look', look_id=r.id) }}">Review</a>
+        {% for act, label in [('dismiss', 'Dismiss'), ('hide', 'Hide'), ('remove', 'Remove')] %}
+        <form method="post" action="{{ url_for('admin.moderate', look_id=r.id) }}" {% if act == 'remove' %}data-confirm="Remove “{{ r.title }}” for everyone?"{% endif %}>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
+          <button class="btn btn-sm {{ 'btn-danger' if act == 'remove' else 'btn-secondary' }}" type="submit">{{ label }}</button>
+        </form>{% endfor %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">No open reports.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}
+{% macro link_table(links) %}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Shop</th><th>Link</th><th>Piece</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>{% for i in links %}
+    <tr><td><span class="badge">{{ i.platform }}</span></td>
+      <td><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer nofollow" class="caption" style="word-break:break-all">{{ i.url[:48] }}{% if i.url | length > 48 %}…{% endif %}</a></td>
+      <td>{{ i.name }}<br><span class="caption">in {{ i.look_title }} · {{ i.price | baht }}</span></td>
+      <td class="actions">{% for act, label, cls in [('verify', 'Verify', 'btn-primary'), ('reject', 'Reject', 'btn-danger')] %}
+        <form method="post" action="{{ url_for('admin.set_link', item_id=i.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
+          <button class="btn btn-sm {{ cls }}" type="submit">{{ label }}</button></form>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Every link has been checked.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}

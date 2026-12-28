@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, google_logo %}
+{% block title %}Log in · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="panel">
+    <h2>Log in</h2>
+    <p class="muted">Browsing stays free. You only need an account to save, post, swipe and report.</p>
+    <a class="btn btn-secondary btn-lg btn-block google-btn" href="{{ url_for('auth.google_login', next=request.args.get('next')) }}">{{ google_logo() }} Log in with Google</a>
+    <div class="divider">or use your email</div>
+    <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if request.args.get('next') %}<input type="hidden" name="next" value="{{ request.args.get('next') }}">{% endif %}
+      <label class="field"><span class="label-text">Email</span>
+        <input class="input" type="email" name="email" value="{{ email }}" autocomplete="email" required autofocus></label>
+      <label class="field"><span class="label-text">Password</span>
+        <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button>
+    </form>
+    <p class="row-gap" style="margin-top:20px"><span class="muted">New here?</span> <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.signup') }}">Sign up</a></p>
+    <a class="btn btn-quiet" href="{{ url_for('main.feed') }}" style="padding-left:0">Not now, keep browsing</a>
+  </div>
+  <p class="caption" style="margin-top:16px;text-align:center">Passwords are stored only as a salted hash. Sessions end after 30 minutes without activity.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="panel">
+    <div class="eyebrow">Error {{ code }}</div>
+    <h2>{{ title }}</h2>
+    <p class="muted">{{ body }}</p>
+    <a class="btn btn-primary" href="{{ url_for('main.feed') }}">Back to the feed</a>
+  </div>
+</div>
+{% endblock %}

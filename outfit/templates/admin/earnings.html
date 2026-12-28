@@ -1,0 +1,15 @@
+{% extends "admin/_layout.html" %}
+{% block admin %}
+<div class="page-head" style="padding-top:0"><h1>Earnings &amp; log</h1><span class="badge sim">Simulated</span></div>
+<p class="muted" style="max-width:640px">No real money moves in this project. Earnings = shop-link clicks × {{ rate }}% assumed purchase rate × {{ commission }}% commission. Posters get {{ poster_share }}%, the site keeps {{ 100 - poster_share }}%.</p>
+<div class="panel"><div class="table-wrap"><table class="data">
+  <thead><tr><th>Look</th><th>Clicks</th><th>Total</th><th>Poster</th><th>Site</th></tr></thead>
+  <tbody>{% for l in looks %}<tr><td><a class="strong" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a> <span class="caption">@{{ l.username }}</span></td>
+    <td class="num">{{ l.clicks }}</td><td class="num">{{ l.total | baht }}</td><td class="num">{{ l.poster | baht }}</td><td class="num">{{ l.site | baht }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="panel"><h5 style="margin-bottom:12px">Admin actions</h5><div class="table-wrap"><table class="data">
+  <thead><tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Target</th></tr></thead>
+  <tbody>{% for a in log %}<tr><td class="num">{{ a['created_at'] }}</td><td>@{{ a['username'] }}</td><td>{{ a['action'] }}</td><td>{{ a['target'] }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No admin actions yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

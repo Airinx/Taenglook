@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_icons.html" import google_logo %}
+{% block title %}Sign up · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="panel">
+    <h2>Create an account</h2>
+    <p class="muted">Save looks, swipe to choose, and post your own outfits. Posters get 70% of the shop commission.</p>
+    <a class="btn btn-secondary btn-lg btn-block google-btn" href="{{ url_for('auth.google_login', **{'from': 'signup'}) }}">{{ google_logo() }} Sign up with Google</a>
+    <p class="caption" style="margin:8px 0 0;text-align:center">No password needed. We use your Google name and verified email.</p>
+    <div class="divider">or use your email</div>
+    <form method="post" action="{{ url_for('auth.signup') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% macro field(name, label, type='text', value='', help=None, auto=None) %}
+        <label class="field"><span class="label-text">{{ label }}</span>
+          <input class="input{% if errors.get(name) %} invalid{% endif %}" type="{{ type }}" name="{{ name }}" value="{{ value }}" {% if auto %}autocomplete="{{ auto }}"{% endif %} {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-err"{% endif %} required>
+          {% if errors.get(name) %}<span class="error-text" id="{{ name }}-err">{{ errors[name] }}</span>{% elif help %}<span class="help">{{ help }}</span>{% endif %}
+        </label>
+      {% endmacro %}
+      {{ field('email', 'Email', 'email', form.email, auto='email') }}
+      {{ field('display_name', 'Display name', 'text', form.display_name, 'Shown on your looks, e.g. Mint', auto='nickname') }}
+      {{ field('username', 'Username', 'text', form.username, 'Your @handle: a–z, 0–9, dot or underscore', auto='username') }}
+      {{ field('password', 'Password', 'password', '', 'At least 8 characters with a letter and a number', auto='new-password') }}
+      {{ field('confirm', 'Confirm password', 'password', '', auto='new-password') }}
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Sign up</button>
+    </form>
+    <p class="row-gap" style="margin-top:20px"><span class="muted">Already have an account?</span> <a class="btn btn-secondary btn-sm" href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}

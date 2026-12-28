@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My page · Outfit ideas{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="wrap">
+  <div class="profile-head">
+    <span class="avatar lg" aria-hidden="true">{{ u['display_name'][:1] | upper }}</span>
+    <div class="who">
+      <h2 style="font-size:36px;line-height:40px">{{ u['display_name'] }} <span class="caption" style="font-family:var(--sans)">@{{ u['username'] }}</span></h2>
+      <p class="muted" style="margin:4px 0 0">{{ u['bio'] or 'Add a short bio so people know your style.' }}</p>
+    </div>
+    <div class="row-gap">
+      <a class="btn btn-secondary" href="{{ url_for('account.edit_profile') }}">{{ icon('edit') }}Edit profile</a>
+      <a class="btn btn-primary" href="{{ url_for('posts.new') }}">{{ icon('plus') }}Post a look</a>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Posts</div><div class="value">{{ posts | length - drafts }}</div><div class="caption">{{ drafts }} draft{{ '' if drafts == 1 else 's' }}</div></div>
+    <div class="stat"><div class="label">Saves</div><div class="value">{{ saves_total }}</div><div class="caption">+{{ saves_month }} this month</div></div>
+    <div class="stat"><div class="label">Link clicks</div><div class="value">{{ '{:,}'.format(total_clicks) }}</div>
+      <div class="caption">{% for s in by_shop[:2] %}{{ s['platform'] }} {{ (100 * s['n'] / total_clicks) | round | int }}%{% if not loop.last %} · {% endif %}{% else %}No clicks yet{% endfor %}</div></div>
+    <div class="stat"><div class="label">Earnings this month</div><div class="value">{{ month_earnings | baht }}</div><div class="caption"><span class="badge sim">Simulated</span> · {{ poster_share }}% share</div></div>
+  </div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-head"><h5>Earnings, last 30 days</h5><span class="badge sim">Simulated</span></div>
+      <div class="bars" role="img" aria-label="Daily simulated earnings for the last 30 days, peak {{ peak | baht }}">
+        {% for d in days %}<div class="bar" style="height:{{ (100 * d.value / peak) | round(1) }}%" title="{{ d.date.strftime('%d %b') }}: {{ d.value | baht }}"></div>{% endfor %}
+      </div>
+      <div class="bar-axis"><span>{{ days[0].date.strftime('%d %b') }}</span><span>Peak {{ peak | baht }}</span><span>Today</span></div>
+      <p class="caption" style="margin-top:12px">You get {{ poster_share }}% of the shop commission when someone buys through your links. These numbers are simulated: 5% of clicks are counted as purchases at a 5% commission.</p>
+    </div>
+    <div class="panel">
+      <h5 style="margin-bottom:8px">Clicks by shop</h5>
+      {% set top = (by_shop | map(attribute='n') | max) if by_shop else 1 %}
+      {% for s in by_shop %}
+        <div class="hbar"><span>{{ s['platform'] }}</span><span class="track"><span class="fill" style="display:block;width:{{ (100 * s['n'] / top) | round(1) }}%"></span></span><span class="num" style="text-align:right">{{ s['n'] }}</span></div>
+      {% else %}<p class="muted">Clicks show up here when people open your shop links.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-head"><h5>My posts</h5></div>
+    {% if posts %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Post</th><th>Occasion</th><th>Clicks</th><th>Saves</th><th>Earnings</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for p in posts %}
+          <tr>
+            <td><a href="{{ url_for('main.look', look_id=p.id) }}" class="strong">{{ p.title }}</a></td>
+            <td>{{ p.occasion }}</td>
+            <td class="num">{{ p.clicks }}</td>
+            <td class="num">{{ p.save_count }}</td>
+            <td class="num">{{ p.earned | baht }}</td>
+            <td>{% if p.broken %}<span class="badge danger">{{ p.broken }} link{{ 's' if p.broken > 1 }} broken</span>
+                {% elif p.status == 'live' %}<span class="badge verified">Live</span>
+                {% elif p.status == 'draft' %}<span class="badge sim">Draft</span>
+                {% else %}<span class="badge warning">Hidden by admin</span>{% endif %}</td>
+            <td class="actions">
+              <a class="btn btn-quiet btn-sm" href="{{ url_for('posts.edit', look_id=p.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('posts.delete', look_id=p.id) }}" data-confirm="Delete “{{ p.title }}”? This can't be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-quiet btn-sm" type="submit" style="color:var(--danger)">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty"><h3>No posts yet</h3><p class="muted">Share an outfit with its shop links and earn a share when people buy.</p><a class="btn btn-primary" href="{{ url_for('posts.new') }}">Post your first look</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

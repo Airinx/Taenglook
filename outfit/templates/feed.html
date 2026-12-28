@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_card.html" import outfit_card %}
+{% block title %}{{ (f.occasion ~ ' looks') if f.occasion else 'Outfit ideas' }} · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap">
+  {# Phone: search + filter button, occasion chips, summary (wireframe p.1) #}
+  <form class="feed-mobile-bar" action="{{ url_for('main.feed') }}" method="get" role="search">
+    <label class="search-field">
+      <span class="sr-only">Search looks</span>{{ icon('search') }}
+      <input type="search" name="q" value="{{ f.q }}" placeholder="Search: minimal interview under ฿1,000">
+    </label>
+    <button class="icon-btn" type="button" data-open="filters" aria-label="Filter looks" style="width:48px;height:48px">{{ icon('sliders') }}</button>
+  </form>
+  <div class="chips scroll occasion-row" aria-label="Occasion">
+    <a class="chip{% if not f.occasion %} on{% endif %}" href="{{ url_for('main.feed') }}">All</a>
+    {% for o in occasions %}
+      <a class="chip{% if f.occasion == o %} on{% endif %}" href="{{ url_for('main.feed', occasion=o) }}">{{ o }}</a>
+    {% endfor %}
+  </div>
+  <div class="feed-summary">
+    <span>
+      {% set bits = [] %}
+      {% if f.budget %}{% set _ = bits.append('Budget ' ~ budgets[f.budget][0]) %}{% endif %}
+      {% if f.size %}{% set _ = bits.append('Size ' ~ f.size) %}{% endif %}
+      {% if f.styles %}{% set _ = bits.append(f.styles | join(', ')) %}{% endif %}
+      {% if f.shops %}{% set _ = bits.append(f.shops | join(', ')) %}{% endif %}
+      {% if f.verified %}{% set _ = bits.append('Verified only') %}{% endif %}
+      {% if bits %}{{ bits | join(' · ') }} <a href="{{ url_for('main.feed', occasion=f.occasion) if f.occasion else url_for('main.feed') }}">Clear</a>{% else %}Every look shows its shop links and total price.{% endif %}
+    </span>
+    <span class="num">{{ count }} looks</span>
+  </div>
+
+  <div class="feed-layout">
+    <form class="filters as-sheet sheet" id="filters" action="{{ url_for('main.feed') }}" method="get" data-autosubmit role="dialog" aria-label="Filter looks">
+      {% if f.q %}<input type="hidden" name="q" value="{{ f.q }}">{% endif %}
+      <div class="sheet-head">
+        <h3>Filter looks</h3>
+        <button class="icon-btn" type="button" data-close aria-label="Close">{{ icon('close') }}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="filters-head desktop-only-flex">
+          <h5>Filter looks</h5>
+          <a class="caption" href="{{ url_for('main.feed') }}" style="color:var(--ink);font-weight:600">Clear all</a>
+        </div>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">Occasion</legend>
+          <div class="chips">
+            {% for o in occasions %}
+              <label class="chip-input"><input type="radio" name="occasion" value="{{ o }}" {% if f.occasion == o %}checked{% endif %}><span class="chip">{{ o }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">Style</legend>
+          <div class="chips">
+            {% for s in styles %}
+              <label class="chip-input"><input type="checkbox" name="style" value="{{ s }}" {% if s in f.styles %}checked{% endif %}><span class="chip">{{ s }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">Total budget</legend>
+          <div class="chips">
+            {% for key, b in budgets.items() %}
+              <label class="chip-input"><input type="radio" name="budget" value="{{ key }}" {% if f.budget == key %}checked{% endif %}><span class="chip outline">{{ b[0] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">My size</legend>
+          <div class="chips">
+            {% for s in sizes %}
+              <label class="chip-input"><input type="radio" name="size" value="{{ s }}" {% if f.size == s %}checked{% endif %}><span class="chip outline">{{ s }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">Shop on</legend>
+          <div class="chips">
+            {% for s in shops %}
+              <label class="chip-input"><input type="checkbox" name="shop" value="{{ s }}" {% if s in f.shops %}checked{% endif %}><span class="chip outline">{{ s }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="filter-group">
+          <label class="toggle"><span>Only verified links</span><input type="checkbox" name="verified" value="1" {% if f.verified %}checked{% endif %}></label>
+        </div>
+        <input type="hidden" name="sort" value="{{ f.sort }}">
+        <noscript><button class="btn btn-primary btn-block" type="submit">Show looks</button></noscript>
+      </div>
+      <div class="sheet-foot">
+        <a class="btn btn-quiet" href="{{ url_for('main.feed') }}">Clear all</a>
+        <button class="btn btn-primary count-btn" type="submit">Show {{ count }} looks</button>
+      </div>
+    </form>
+
+    <section aria-labelledby="feed-title">
+      <div class="feed-head">
+        <h1 id="feed-title">{{ (f.occasion ~ ' looks') if f.occasion else ('Results' if f.q else 'All looks') }}</h1>
+        <form class="row-gap caption" action="{{ url_for('main.feed') }}" method="get" data-autosubmit>
+          {% for k, vals in request.args.lists() if k not in ('sort', 'page') %}{% for v in vals %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
+          <span class="num">{{ count }} looks</span>
+          <label><span class="sr-only">Sort</span>
+            <select class="sort-select" name="sort">
+              {% for key, label in sorts.items() %}<option value="{{ key }}" {% if f.sort == key %}selected{% endif %}>Sort: {{ label }}</option>{% endfor %}
+            </select>
+          </label>
+        </form>
+      </div>
+      {% if chips %}
+      <div class="chips active-chips" aria-label="Active filters">
+        {% for label, href in chips %}<a class="chip remove" href="{{ href }}" aria-label="Remove filter {{ label }}">{{ label }} {{ icon('close') }}</a>{% endfor %}
+      </div>
+      {% endif %}
+
+      {% if looks %}
+        <div class="grid">
+          {% for look in looks %}{{ outfit_card(look) }}{% endfor %}
+        </div>
+        {% if more_url %}<div class="load-more"><a class="btn btn-secondary" href="{{ more_url }}">Show more looks</a></div>{% endif %}
+      {% else %}
+        <div class="empty">
+          <h3>No looks match all of these</h3>
+          <p class="muted">Try a higher budget or remove a filter.{% if role != 'guest' %} Or post the look you were hoping to find.{% endif %}</p>
+          <a class="btn btn-secondary" href="{{ url_for('main.feed') }}">Clear filters</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

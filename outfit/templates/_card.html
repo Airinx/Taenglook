@@ -1,0 +1,27 @@
+{% from "_icons.html" import icon %}
+{% macro outfit_card(look, selectable=false, selected=false) -%}
+<article class="card{% if selectable %} selectable{% endif %}{% if selected %} is-selected{% endif %}" data-look="{{ look.id }}">
+  {% if selectable %}
+    <input class="select-box" type="checkbox" name="pick" value="{{ look.id }}" aria-label="Select {{ look.title }}" {% if selected %}checked{% endif %}>
+  {% else %}
+    <form method="post" action="{{ url_for('main.toggle_save', look_id=look.id) }}" data-save-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="icon-btn like-btn" type="submit" aria-pressed="{{ 'true' if look.saved else 'false' }}"
+              aria-label="{{ 'Remove from saved' if look.saved else 'Save look' }}: {{ look.title }}">{{ icon('heart') }}</button>
+    </form>
+  {% endif %}
+  <div class="photo">
+    {% if look.cover %}<img src="{{ look.cover }}" alt="Full-body photo of {{ look.title }}" loading="lazy" width="300" height="400">{% endif %}
+    {% if look.all_verified %}
+      <span class="badge verified">{{ icon('verified') }}Verified</span>
+    {% elif look.platform_list %}
+      <span class="badge">{{ look.platform_list[0] }}</span>
+    {% endif %}
+  </div>
+  <div class="meta">
+    <h2 class="title body-text" style="font-family:var(--sans);font-size:15px;line-height:22px"><a href="{{ url_for('main.look', look_id=look.id) }}">{{ look.title }}</a></h2>
+    <div class="total"><span class="price">{{ look.total | baht }}</span> <span class="caption">total · {{ look.pieces }} pcs</span></div>
+    <div class="caption">{{ look.size_label }}{% if look.platform_list %} · {{ look.platform_list | join(', ') }}{% endif %}</div>
+  </div>
+</article>
+{%- endmacro %}

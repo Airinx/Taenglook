@@ -1,0 +1,21 @@
+{% extends "admin/_layout.html" %}
+{% block admin %}
+<div class="page-head" style="padding-top:0"><h1>Users</h1>
+  <form method="get" role="search"><label class="search-field"><span class="sr-only">Search users</span><input type="search" name="q" value="{{ q }}" placeholder="Search email or @username" style="padding-left:16px;width:280px"></label></form></div>
+<div class="panel"><div class="table-wrap"><table class="data">
+  <thead><tr><th>User</th><th>Role</th><th>Sign-in</th><th>Posts</th><th>Status</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr><td><span class="strong">{{ u['display_name'] }}</span> <span class="caption">@{{ u['username'] }}</span><br><span class="caption">{{ u['email'] }}</span></td>
+      <td>{% if u['role'] == 'admin' %}<span class="badge dark">Admin</span>{% else %}<span class="badge tag">Member</span>{% endif %}</td>
+      <td class="caption">{{ 'Password' if u['password_hash'] else '' }}{{ ' + ' if u['password_hash'] and u['google_sub'] else '' }}{{ 'Google' if u['google_sub'] else '' }}{% if u['totp_enabled'] %} · 2-step on{% endif %}</td>
+      <td class="num">{{ u['posts'] }}</td>
+      <td>{% if u['status'] == 'banned' %}<span class="badge danger">Suspended</span>{% else %}<span class="badge verified">Active</span>{% endif %}</td>
+      <td class="actions">{% if u['id'] != current_user['id'] %}
+        {% set acts = [('make_member', 'Make member') if u['role'] == 'admin' else ('make_admin', 'Make admin'), ('unban', 'Unsuspend') if u['status'] == 'banned' else ('ban', 'Suspend')] %}
+        {% for act, label in acts %}<form method="post" action="{{ url_for('admin.update_user', user_id=u['id']) }}" {% if act == 'ban' %}data-confirm="Suspend @{{ u['username'] }}? They'll be logged out and their looks hidden."{% endif %}>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
+          <button class="btn btn-sm {{ 'btn-danger' if act == 'ban' else 'btn-secondary' }}" type="submit">{{ label }}</button></form>{% endfor %}
+      {% else %}<span class="caption">You</span>{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

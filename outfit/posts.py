@@ -1,0 +1,234 @@
+"""Members post, edit and delete their own looks."""
+import secrets
+from pathlib import Path
+
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
+                   send_from_directory, url_for)
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from .db import execute, get_db, query
+from .looks import OCCASIONS, SIZES, STYLES, get_look
+from .security import detect_platform, login_required
+
+bp = Blueprint("posts", __name__)
+
+MAX_PHOTOS = 3
+MAX_PIECES = 8
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+@bp.route("/uploads/<path:name>")
+def upload(name):
+    return send_from_directory(current_app.config["UPLOAD_DIR"], name, max_age=86400)
+
+
+def save_photo(file_storage):
+    """Re-encode every upload as JPEG: this checks it really is an image and
+    strips hidden data such as GPS location from the phone's EXIF."""
+    data = file_storage.read()
+    if len(data) > MAX_PHOTO_BYTES:
+        raise ValueError("Each photo must be under 5 MB.")
+    from io import BytesIO
+
+    try:
+        img = Image.open(BytesIO(data))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise ValueError("That file isn't a JPG or PNG photo.")
+    img.thumbnail((1200, 1600))
+    name = secrets.token_hex(12) + ".jpg"
+    img.save(Path(current_app.config["UPLOAD_DIR"]) / name, "JPEG", quality=85)
+    return url_for("posts.upload", name=name)
+
+
+def read_form():
+    f = request.form
+    pieces = []
+    names, urls, prices = f.getlist("item_name"), f.getlist("item_url"), f.getlist("item_price")
+    sizes, fits, ids = f.getlist("item_size"), f.getlist("item_fit"), f.getlist("item_id")
+    for i in range(min(len(names), MAX_PIECES)):
+        if not (names[i].strip() or urls[i].strip()):
+            continue
+        pieces.append({
+            "id": ids[i] if i < len(ids) else "",
+            "name": names[i].strip()[:80],
+            "url": urls[i].strip()[:500],
+            "price": prices[i].strip() if i < len(prices) else "",
+            "size": (sizes[i] if i < len(sizes) else "").strip()[:20],
+            "fit_note": (fits[i] if i < len(fits) else "").strip()[:60],
+        })
+    return {
+        "title": f.get("title", "").strip()[:60],
+        "occasion": f.get("occasion", ""),
+        "style": f.get("style", ""),
+        "sizes": [s for s in f.getlist("sizes") if s in SIZES],
+        "pieces": pieces,
+        "keep_photos": f.getlist("keep_photo"),
+        "confirm": f.get("confirm") == "1",
+    }
+
+
+def validate(form, posting, photo_count):
+    errors = {}
+    if not form["title"]:
+        errors["title"] = "Give the look a short name."
+    if form["occasion"] not in OCCASIONS:
+        errors["occasion"] = "Pick an occasion."
+    if form["style"] not in STYLES:
+        errors["style"] = "Pick a style."
+    if not form["pieces"]:
+        errors["pieces"] = "Add at least one piece with its shop link."
+    for i, p in enumerate(form["pieces"]):
+        p["platform"] = detect_platform(p["url"])
+        if not p["name"]:
+            errors[f"piece{i}"] = "Name this piece."
+        elif not p["platform"]:
+            errors[f"piece{i}"] = "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG)."
+        else:
+            try:
+                price = int(str(p["price"]).replace(",", "").replace("฿", ""))
+                if not 1 <= price <= 100000:
+                    raise ValueError
+                p["price"] = price
+            except ValueError:
+                errors[f"piece{i}"] = "Price must be a number in baht, 1 to 100,000."
+    if posting:
+        if photo_count == 0:
+            errors["photos"] = "Add at least one full-body photo."
+        if not form["sizes"]:
+            errors["sizes"] = "Pick the sizes this look comes in."
+        if not form["confirm"]:
+            errors["confirm"] = "Please confirm the photo is yours and the links are real."
+    return errors
+
+
+def store(form, look_id, status, new_photos):
+    db = get_db()
+    sizes = ",".join(form["sizes"])
+    if look_id is None:
+        cur = db.execute(
+            "INSERT INTO looks (user_id, title, occasion, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?)",
+            (g.user["id"], form["title"], form["occasion"], form["style"], sizes, status),
+        )
+        look_id = cur.lastrowid
+        old_items = {}
+    else:
+        db.execute(
+            "UPDATE looks SET title = ?, occasion = ?, style = ?, sizes = ?, status = ?, updated_at = datetime('now') WHERE id = ?",
+            (form["title"], form["occasion"], form["style"], sizes, status, look_id),
+        )
+        old_items = {str(r["id"]): dict(r) for r in db.execute("SELECT * FROM items WHERE look_id = ?", (look_id,))}
+
+    kept_ids = set()
+    for pos, p in enumerate(form["pieces"]):
+        old = old_items.get(p["id"])
+        if old:
+            # A changed link has to be checked again by an admin.
+            link_status = old["link_status"] if old["url"] == p["url"] else "unchecked"
+            db.execute(
+                "UPDATE items SET name=?, platform=?, url=?, price=?, size=?, fit_note=?, link_status=?, position=? WHERE id=?",
+                (p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], link_status, pos, old["id"]),
+            )
+            kept_ids.add(p["id"])
+        else:
+            db.execute(
+                "INSERT INTO items (look_id, name, platform, url, price, size, fit_note, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (look_id, p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], pos),
+            )
+    for old_id in set(old_items) - kept_ids:
+        db.execute("DELETE FROM items WHERE id = ?", (old_id,))
+
+    existing = [r["path"] for r in db.execute("SELECT path FROM look_photos WHERE look_id = ? ORDER BY position", (look_id,))]
+    keep = [p for p in existing if p in form["keep_photos"]]
+    db.execute("DELETE FROM look_photos WHERE look_id = ?", (look_id,))
+    for pos, path in enumerate((keep + new_photos)[:MAX_PHOTOS]):
+        db.execute("INSERT INTO look_photos (look_id, path, position) VALUES (?, ?, ?)", (look_id, path, pos))
+    db.commit()
+    return look_id
+
+
+def handle(look=None):
+    form = read_form()
+    posting = request.form.get("action") != "draft"
+    files = [f for f in request.files.getlist("photos") if f and f.filename]
+    existing = look["photos"] if look else []
+    kept = [p for p in existing if p in form["keep_photos"]]
+    errors = {}
+    if len(kept) + len(files) > MAX_PHOTOS:
+        errors["photos"] = f"Up to {MAX_PHOTOS} photos."
+    errors.update(validate(form, posting, len(kept) + len(files)))
+    if errors:
+        return None, form, errors
+    new_photos = []
+    try:
+        for f in files:
+            new_photos.append(save_photo(f))
+    except ValueError as e:
+        return None, form, {"photos": str(e)}
+    status = "live" if posting else "draft"
+    if look and look["status"] == "hidden":
+        status = "hidden"  # an admin hid it; editing must not bring it back by itself
+    look_id = store(form, look["id"] if look else None, status, new_photos)
+    return look_id, form, {}
+
+
+def blank_form():
+    return {"title": "", "occasion": "", "style": "", "sizes": [], "confirm": False,
+            "pieces": [{"id": "", "name": "", "url": "", "price": "", "size": "", "fit_note": ""}],
+            "keep_photos": []}
+
+
+@bp.route("/post", methods=["GET", "POST"])
+@login_required
+def new():
+    if request.method == "POST":
+        look_id, form, errors = handle()
+        if look_id:
+            if request.form.get("action") == "draft":
+                flash("Draft saved. Only you can see it.", "success")
+                return redirect(url_for("account.me"))
+            flash("Your look is live. Links show “Not checked yet” until an admin verifies them.", "success")
+            return redirect(url_for("main.look", look_id=look_id))
+        return render_template("post_form.html", form=form, errors=errors, look=None,
+                               occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
+    return render_template("post_form.html", form=blank_form(), errors={}, look=None,
+                           occasions=OCCASIONS, styles=STYLES, sizes=SIZES)
+
+
+def own_look(look_id):
+    look = get_look(look_id, any_status=True)
+    if look is None or look["status"] == "removed":
+        abort(404)
+    if look["user_id"] != g.user["id"]:
+        abort(403)  # only the poster can edit; admins hide or remove instead
+    return look
+
+
+@bp.route("/looks/<int:look_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit(look_id):
+    look = own_look(look_id)
+    if request.method == "POST":
+        saved_id, form, errors = handle(look)
+        if saved_id:
+            flash("Look updated.", "success")
+            return redirect(url_for("main.look", look_id=look_id) if request.form.get("action") != "draft"
+                            else url_for("account.me"))
+        return render_template("post_form.html", form=form, errors=errors, look=look,
+                               occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
+    form = {
+        "title": look["title"], "occasion": look["occasion"], "style": look["style"],
+        "sizes": [s for s in look["sizes"].split(",") if s], "confirm": True,
+        "pieces": [{**i, "id": str(i["id"])} for i in look["items"]], "keep_photos": look["photos"],
+    }
+    return render_template("post_form.html", form=form, errors={}, look=look,
+                           occasions=OCCASIONS, styles=STYLES, sizes=SIZES)
+
+
+@bp.route("/looks/<int:look_id>/delete", methods=["POST"])
+@login_required
+def delete(look_id):
+    own_look(look_id)
+    execute("DELETE FROM looks WHERE id = ?", (look_id,))
+    flash("Look deleted.", "info")
+    return redirect(url_for("account.me"))

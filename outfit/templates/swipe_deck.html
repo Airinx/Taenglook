@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Swiping {{ occasion }} · Outfit ideas{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='js/swipe.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="swipe-layout">
+    <section aria-labelledby="swipe-title">
+      <div class="swipe-top">
+        <a class="icon-btn" href="{{ url_for('main.swipe_start') }}" aria-label="Change category">{{ icon('close') }}</a>
+        <div style="text-align:center">
+          <h6 id="swipe-title">{{ occasion }}</h6>
+          <div class="caption">{{ budget_label }} budget · <span data-progress>1</span> of {{ total }}</div>
+        </div>
+        <span class="liked-count" aria-live="polite">{{ icon('heart-filled') }}<span data-liked-count>{{ liked | length }}</span> liked</span>
+      </div>
+      <div class="deck" data-deck data-compare-url="{{ url_for('main.compare') }}" data-total="{{ total }}" data-done="{{ total - (deck | length) }}">
+        <script type="application/json" data-deck-json>{{ deck | tojson }}</script>
+        <div class="empty hidden" data-deck-empty style="position:absolute;inset:0;display:grid;place-items:center">
+          <div><h3>That's every look</h3><p class="muted">Compare the ones you liked, or try another occasion.</p>
+            <div class="row-gap" style="justify-content:center"><a class="btn btn-primary" href="#" data-compare-link>Compare liked looks</a><a class="btn btn-secondary" href="{{ url_for('main.swipe_start') }}">Change category</a></div></div>
+        </div>
+      </div>
+      <div class="swipe-controls">
+        <button class="swipe-btn skip" type="button" data-act="skip" aria-label="Skip">{{ icon('close') }}</button>
+        <button class="swipe-btn undo" type="button" data-act="undo" aria-label="Undo">{{ icon('undo') }}</button>
+        <button class="swipe-btn like" type="button" data-act="like" aria-label="Like">{{ icon('heart-filled') }}</button>
+      </div>
+      <p class="caption" style="text-align:center;margin-top:12px">Swipe right to like, left to skip<span class="desktop-only-inline"> · <span class="kbd">←</span> skip <span class="kbd">→</span> like <span class="kbd">Z</span> undo</span></p>
+      <div class="mobile-only" style="text-align:center;margin-top:12px"><a class="btn btn-secondary" href="#" data-compare-link>Compare liked looks</a></div>
+    </section>
+    <aside class="liked-panel desktop-only" aria-labelledby="liked-h">
+      <div class="panel-head" style="margin-bottom:8px"><h6 id="liked-h">Liked so far <span data-liked-count>{{ liked | length }}</span></h6></div>
+      <div data-liked-list>
+        {% for l in liked %}
+          <a class="liked-item" href="{{ url_for('main.look', look_id=l.id) }}"><img src="{{ l.cover }}" alt=""><span><span class="strong">{{ l.title }}</span><br><span class="caption">{{ l.total | baht }} total</span></span></a>
+        {% endfor %}
+      </div>
+      <a class="btn btn-primary btn-block" href="#" data-compare-link style="margin-top:16px">Compare <span data-liked-count>{{ liked | length }}</span> looks</a>
+      <a class="btn btn-quiet btn-block" href="{{ url_for('main.swipe_start') }}" style="margin-top:8px">Change category</a>
+    </aside>
+  </div>
+</div>
+{% endblock %}

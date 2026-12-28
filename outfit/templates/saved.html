@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_card.html" import outfit_card %}
+{% block title %}Saved looks · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap">
+  <form action="{{ url_for('main.compare') }}" method="get" data-compare-pick>
+    <div class="page-head">
+      <h1>Saved looks</h1>
+      {% if looks | length >= 2 %}
+        {% if selecting %}
+          <div class="row-gap">
+            <a class="btn btn-quiet" href="{{ url_for('main.saved', occasion=occasion) }}">Cancel selection</a>
+            <button class="btn btn-primary" type="submit" data-compare-btn disabled>Compare side by side</button>
+          </div>
+        {% else %}
+          <a class="btn btn-secondary" href="{{ url_for('main.saved', occasion=occasion, select=1) }}">Select to compare</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    <input type="hidden" name="ids" value="" data-ids>
+    <div class="tabs chips">
+      <a class="chip{% if not occasion %} on{% endif %}" href="{{ url_for('main.saved', select=1 if selecting else None) }}">All · {{ total }}</a>
+      {% for o, n in counts.items() %}
+        <a class="chip{% if occasion == o %} on{% endif %}" href="{{ url_for('main.saved', occasion=o, select=1 if selecting else None) }}">{{ short.get(o, o) }} · {{ n }}</a>
+      {% endfor %}
+    </div>
+    {% if selecting %}<p class="caption" data-pick-status>Pick 2 to 4 looks to compare their totals, sizes and shops.</p>{% endif %}
+    {% if looks %}
+      <div class="grid">{% for look in looks %}{{ outfit_card(look, selectable=selecting) }}{% endfor %}</div>
+    {% else %}
+      <div class="empty">
+        <h3>Nothing saved yet</h3>
+        <p class="muted">Tap the heart on any look, or swipe right in Swipe to choose.</p>
+        <div class="row-gap" style="justify-content:center">
+          <a class="btn btn-primary" href="{{ url_for('main.feed') }}">Browse the feed</a>
+          <a class="btn btn-secondary" href="{{ url_for('main.swipe_start') }}">Swipe to choose</a>
+        </div>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

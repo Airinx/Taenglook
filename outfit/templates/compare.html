@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Compare liked looks · Outfit ideas{% endblock %}
+{% block content %}
+{% set lowest = looks | map(attribute='total') | min %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>Compare liked looks</h1>
+      <p class="caption" style="margin-top:6px">{{ heading }} · {{ looks | length }} {{ 'liked' if from_swipe else 'picked' }} · tap a photo to open the post with all its shop links</p>
+    </div>
+    <span class="caption strong">Sort: lowest total</span>
+  </div>
+  <form method="post" action="{{ url_for('main.compare_save') }}" data-compare-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="compare-scroll">
+      <table class="compare">
+        <thead>
+          <tr><th scope="row">Look</th>
+            {% for l in looks %}<td class="look-col" data-col="{{ l.id }}">
+              <a href="{{ url_for('main.look', look_id=l.id) }}"><img src="{{ l.cover }}" alt="Photo of {{ l.title }}" width="180" height="240">{{ l.title }}</a></td>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Total price</th>{% for l in looks %}<td data-col="{{ l.id }}"><span class="price">{{ l.total | baht }}</span>{% if l.total == lowest %}<span class="best">Lowest total</span>{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Pieces</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.pieces }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Sizes</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.size_label }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Shops</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.platform_list | join(', ') }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Verified links</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.verified_count }} of {{ l.pieces }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Decision</th>{% for l in looks %}<td data-col="{{ l.id }}">
+            <div class="segmented" role="radiogroup" aria-label="Keep or drop {{ l.title }}">
+              <label><input type="radio" name="d{{ l.id }}" value="keep" data-decision="{{ l.id }}" checked><span>Keep</span></label>
+              <label><input type="radio" name="d{{ l.id }}" value="drop" data-decision="{{ l.id }}"><span>Drop</span></label>
+            </div>
+            <input type="hidden" name="keep" value="{{ l.id }}" data-keep="{{ l.id }}">
+          </td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="savebar">
+      <span class="strong" data-decision-summary aria-live="polite">Keeping {{ looks | length }} · dropping 0</span>
+      <button class="btn btn-primary" type="submit" data-needs-login>Save kept looks</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Edit profile · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap auth" style="max-width:560px">
+  <div class="panel">
+    <h2>Edit profile</h2>
+    <form method="post" novalidate style="margin-top:16px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span class="label-text">Display name</span>
+        <input class="input{% if errors.display_name %} invalid{% endif %}" name="display_name" value="{{ form['display_name'] }}" maxlength="40" required>
+        {% if errors.display_name %}<span class="error-text">{{ errors.display_name }}</span>{% endif %}</label>
+      <label class="field"><span class="label-text">Username</span>
+        <input class="input{% if errors.username %} invalid{% endif %}" name="username" value="{{ form['username'] }}" maxlength="20" required>
+        {% if errors.username %}<span class="error-text">{{ errors.username }}</span>{% else %}<span class="help">Your @handle on every look.</span>{% endif %}</label>
+      <label class="field"><span class="label-text">Bio</span>
+        <textarea class="input" name="bio" maxlength="160" placeholder="e.g. Minimal · formal looks under ฿1,000">{{ form['bio'] }}</textarea></label>
+      <label class="field"><span class="label-text">Payout account (for commission)</span>
+        <input class="input" name="payout_account" value="{{ form['payout_account'] }}" maxlength="80" placeholder="PromptPay name or ID">
+        <span class="help">Only used if real payouts start. In this project earnings are simulated.</span></label>
+      <div class="form-actions">
+        <a class="btn btn-quiet" href="{{ url_for('account.me') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">Save profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

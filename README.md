@@ -1,0 +1,116 @@
+# Outfit ideas
+
+A website where people who don't know what to wear can scroll real outfits, filter by occasion and budget, and buy every piece through its shop link. Built from our wireframes (phone + PC), design system and survey (n = 103).
+
+**Stack:** Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · Gunicorn · Docker. Why we chose each one: [docs/WHY_THIS_STACK.md](docs/WHY_THIS_STACK.md).
+
+## Project requirements → where they are
+
+| Requirement | How it works | Code |
+| --- | --- | --- |
+| More than 2 roles | **Guest** (not logged in) · **Member** · **Admin**, checked on the server for every request | `outfit/security.py` → `role_required` |
+| No plain-text passwords | Salted **scrypt** hash (Werkzeug). Only the hash is stored | `security.py` → `hash_password` |
+| Session memory on the server | Cookie holds only a random id. Session data and expiry live in the `sessions` table. Only the SHA-256 of the id is stored | `outfit/server_session.py` |
+| Expired session is rejected | 30 min idle / 12 h max. Expired rows are deleted and the person is asked to log in again | `server_session.py` → `open_session` |
+| Verify with Google | **Sign in with Google** (OpenID Connect, verified email only) + **2-step verification with Google Authenticator** (TOTP). Admins must turn on 2-step | `outfit/auth.py`, `outfit/account.py` |
+| Use case diagram | Guest / Member / Admin, same names as the routes | [`docs/use-case.png`](docs/use-case.png) |
+
+Also: CSRF tokens on every form, lock after 5 wrong passwords, new session id at log-in (stops session fixation), "log out other devices", shop links only redirect to known shops (`/go/<id>`), uploads re-encoded to strip GPS data, security headers (CSP, HSTS, X-Frame-Options), admin audit log. **15 automated tests** in `tests/` prove the requirements above.
+
+## Run on your computer
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # then edit SECRET_KEY
+flask --app outfit seed              # demo data
+flask --app outfit run --debug       # http://127.0.0.1:5000
+pytest -q                            # run the tests
+```
+
+Demo accounts (change with `SEED_ADMIN_PASSWORD` / `SEED_MEMBER_PASSWORD`):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@outfitideas.test | Admin1234 |
+| Member | mint@outfitideas.test (also kaew@, pp@, namwan@, tonkla@) | Member1234 |
+
+The admin is sent to **Security** at first log-in and must scan the QR code with Google Authenticator before admin pages open. Start over with `flask --app outfit seed --reset`.
+
+## Put it on GitHub
+
+```bash
+git init
+git add .
+git commit -m "Outfit ideas: first version"
+git branch -M main
+git remote add origin https://github.com/YOUR-TEAM/outfit-ideas.git
+git push -u origin main
+```
+
+`.gitignore` already keeps out `.env`, the database and uploads, so no secrets or user data go to GitHub. Every push runs the tests with **GitHub Actions** (`.github/workflows/ci.yml`); you'll see a green tick on the commit.
+
+## Deploy to a server
+
+The app reads all settings from environment variables (see `.env.example`). On any server you need:
+
+- `APP_ENV=production` and a long random `SECRET_KEY` (the app refuses to start without it)
+- `DATA_DIR` on a **persistent disk**: the SQLite database and photos live there
+- HTTPS in front (cookies are HTTPS-only in production)
+
+### Option A: Render (easiest)
+1. Push to GitHub, then on render.com choose **New → Blueprint** and pick the repo. `render.yaml` sets everything up, including a 1 GB disk at `/data` and the `/healthz` check.
+2. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the service's Environment tab.
+3. A persistent disk needs a paid instance. On a free instance the data resets on each restart.
+
+### Option B: Docker (Railway, Fly.io, a VPS, a faculty server)
+```bash
+cp .env.example .env     # set APP_ENV=production and SECRET_KEY
+docker compose up -d --build
+```
+The container runs Gunicorn on port 8000 with data in the `outfit-data` volume. Put HTTPS in front (Nginx + Let's Encrypt, or the host's own HTTPS), then set `COOKIE_SECURE=1`.
+
+### Option C: Plain VPS without Docker (Ubuntu)
+```bash
+sudo apt install python3-venv nginx certbot python3-certbot-nginx
+sudo git clone https://github.com/YOUR-TEAM/outfit-ideas.git /srv/outfit-ideas
+cd /srv/outfit-ideas && sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
+sudo cp .env.example .env    # edit: APP_ENV=production, SECRET_KEY, DATA_DIR=/srv/outfit-data
+sudo mkdir -p /srv/outfit-data && sudo chown -R www-data /srv/outfit-data /srv/outfit-ideas
+sudo -u www-data .venv/bin/flask --app outfit seed
+sudo cp deploy/outfit-ideas.service /etc/systemd/system/ && sudo systemctl enable --now outfit-ideas
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/outfit-ideas   # edit YOUR-DOMAIN
+sudo ln -s /etc/nginx/sites-available/outfit-ideas /etc/nginx/sites-enabled/ && sudo systemctl reload nginx
+sudo certbot --nginx -d YOUR-DOMAIN
+```
+Update later with `git pull && sudo systemctl restart outfit-ideas`.
+
+## Turn on Google sign-in
+
+"Log in with Google" and "Sign up with Google" are on the log-in and sign-up pages. A Google account we haven't seen gets a new **Member** account (no password). If its email already has an account, Google is linked to it. Only emails Google has verified are accepted.
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project (e.g. "Outfit ideas").
+2. **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and your email. Under **Test users**, add the Gmail accounts of everyone who will test it (needed while the app is in "Testing").
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → **Web application**.
+4. **Authorised redirect URIs**, add:
+   - `http://127.0.0.1:5000/login/google/callback` (your computer)
+   - `https://YOUR-DOMAIN/login/google/callback` (the server, later)
+5. Copy the **Client ID** and **Client secret** into `.env`:
+   ```
+   GOOGLE_CLIENT_ID=123...apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
+   GOOGLE_REDIRECT_URI=http://127.0.0.1:5000/login/google/callback
+   ```
+   On the server, set `GOOGLE_REDIRECT_URI=https://YOUR-DOMAIN/login/google/callback` instead.
+6. Stop the site (Ctrl + C) and start it again.
+
+If Google shows **redirect_uri_mismatch**, the address in `GOOGLE_REDIRECT_URI` and the one in Google Cloud must match letter for letter (`127.0.0.1` is not the same as `localhost`).
+
+## Scaling note
+
+SQLite (in WAL mode) is plenty for a class project and a few hundred users with 2–4 Gunicorn workers. To grow, move to PostgreSQL: the SQL is standard and `outfit/db.py` is the only place that opens the database.
+
+## Demo data
+
+Shop links in the demo data point at made-up product ids, and all earnings are **simulated**: clicks × 5% assumed purchase rate × 5% commission, split 70% poster / 30% site (from our Business Model Canvas). Pages label these as "Simulated".

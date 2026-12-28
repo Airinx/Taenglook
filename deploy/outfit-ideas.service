@@ -1,0 +1,14 @@
+# /etc/systemd/system/outfit-ideas.service  (VPS setup, see README)
+[Unit]
+Description=Outfit ideas (Gunicorn)
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/srv/outfit-ideas
+EnvironmentFile=/srv/outfit-ideas/.env
+ExecStart=/srv/outfit-ideas/.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

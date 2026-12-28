@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Edit look' if look else 'New look' }} · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap">
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('posts.edit', look_id=look.id) if look else url_for('posts.new') }}" data-post-form novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">{{ 'Edit' if look else 'Post a look' }}</div>
+        <h1>{{ look.title if look else 'New look' }}</h1>
+      </div>
+    </div>
+    {% if errors %}
+      <div class="flash danger" role="alert" style="position:static;box-shadow:none;margin-bottom:16px">{{ icon('warning') }}<span>Some details need fixing before this look can go live. They're marked below.</span></div>
+    {% endif %}
+
+    <div class="post-layout">
+      <section aria-labelledby="photos-h">
+        <h5 id="photos-h" style="margin-bottom:12px">Photos</h5>
+        <label class="dropzone{% if look and look.photos %} has-files{% endif %}" data-dropzone>
+          <input type="file" name="photos" accept="image/jpeg,image/png" multiple data-photo-input aria-describedby="photo-help">
+          <span>{{ icon('camera') }}<span class="strong">Drop a full-body photo</span><br><span class="caption">or click to upload · JPG or PNG · up to 3</span></span>
+        </label>
+        {% if errors.photos %}<span class="error-text" style="color:var(--danger);display:block;margin-top:8px">{{ errors.photos }}</span>{% endif %}
+        <div class="photo-previews" data-previews>
+          {% if look %}{% for p in look.photos %}
+            <figure><img src="{{ p }}" alt="Current photo {{ loop.index }}">
+              <label class="check"><input type="checkbox" name="keep_photo" value="{{ p }}" {% if p in form.keep_photos %}checked{% endif %}>Keep</label></figure>
+          {% endfor %}{% endif %}
+        </div>
+        <div class="tips" id="photo-help">
+          <div class="strong">Photo tips</div>
+          <ul class="caption"><li>Full body, head to shoes</li><li>Natural light, no heavy filters</li><li>Up to 3 photos</li></ul>
+          <p class="caption" style="margin-top:8px">We remove location data from your photo when you upload it.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="details-h">
+        <h5 id="details-h" style="margin-bottom:12px">Details</h5>
+        <label class="field"><span class="label-text">Title</span>
+          <input class="input{% if errors.title %} invalid{% endif %}" name="title" value="{{ form.title }}" maxlength="60" placeholder="e.g. Soft beige wedding guest" required>
+          {% if errors.title %}<span class="error-text">{{ errors.title }}</span>{% else %}<span class="help">Keep it short.</span>{% endif %}
+        </label>
+        <fieldset class="field" style="border:0;padding:0">
+          <legend class="label-text strong" style="margin-bottom:8px">Occasion</legend>
+          <div class="chips">{% for o in occasions %}<label class="chip-input"><input type="radio" name="occasion" value="{{ o }}" {% if form.occasion == o %}checked{% endif %} required><span class="chip">{{ o }}</span></label>{% endfor %}</div>
+          {% if errors.occasion %}<span class="error-text">{{ errors.occasion }}</span>{% endif %}
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0">
+          <legend class="label-text strong" style="margin-bottom:8px">Style</legend>
+          <div class="chips">{% for s in styles %}<label class="chip-input"><input type="radio" name="style" value="{{ s }}" {% if form.style == s %}checked{% endif %} required><span class="chip">{{ s }}</span></label>{% endfor %}</div>
+          {% if errors.style %}<span class="error-text">{{ errors.style }}</span>{% endif %}
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0">
+          <legend class="label-text strong" style="margin-bottom:8px">Sizes this look comes in</legend>
+          <div class="chips">{% for s in sizes %}<label class="chip-input"><input type="checkbox" name="sizes" value="{{ s }}" {% if s in form.sizes %}checked{% endif %}><span class="chip outline">{{ s }}</span></label>{% endfor %}</div>
+          {% if errors.sizes %}<span class="error-text">{{ errors.sizes }}</span>{% endif %}
+        </fieldset>
+
+        <h5 style="margin:24px 0 4px">Pieces</h5>
+        <p class="caption">Every piece needs a shop link from Shopee, TikTok Shop, Lazada or an IG shop.</p>
+        {% if errors.pieces %}<span class="error-text" style="color:var(--danger);display:block;margin-bottom:8px">{{ errors.pieces }}</span>{% endif %}
+        <div data-pieces>
+          {% for p in form.pieces %}
+            {% set err = errors.get('piece' ~ loop.index0) %}
+            <div class="piece-edit{% if err %} invalid{% endif %}" data-piece>
+              <input type="hidden" name="item_id" value="{{ p.id }}">
+              <div class="piece-head"><span class="strong" data-piece-label>Piece {{ loop.index }}</span>
+                <button class="btn btn-quiet btn-sm" type="button" data-remove-piece>{{ icon('trash') }}Remove</button></div>
+              <label class="field"><span class="label-text">Shop link</span>
+                <input class="input" type="url" name="item_url" value="{{ p.url }}" placeholder="s.shopee.co.th/…" data-url inputmode="url">
+                <span class="detected" data-detected aria-live="polite"></span></label>
+              <label class="field"><span class="label-text">Name</span>
+                <input class="input" name="item_name" value="{{ p.name }}" maxlength="80" placeholder="e.g. Satin slip dress, beige"></label>
+              <div class="row">
+                <label class="field"><span class="label-text">Price (฿)</span>
+                  <input class="input" name="item_price" value="{{ p.price }}" inputmode="numeric" placeholder="450" data-price></label>
+                <label class="field"><span class="label-text">Size</span>
+                  <input class="input" name="item_size" value="{{ p.size }}" maxlength="20" placeholder="M"></label>
+              </div>
+              <label class="field" style="margin-bottom:0"><span class="label-text">Fit note (optional)</span>
+                <input class="input" name="item_fit" value="{{ p.fit_note }}" maxlength="60" placeholder="e.g. fits true to size"></label>
+              {% if err %}<span class="error-text" style="color:var(--danger);display:block;margin-top:8px">{{ err }}</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-secondary" type="button" data-add-piece>{{ icon('plus') }}Add another piece</button>
+        <div class="total-box" aria-live="polite"><span>Total, calculated for you</span><span class="price" data-total>฿0 · 0 pcs</span></div>
+
+        <label class="check"><input type="checkbox" name="confirm" value="1" {% if form.confirm %}checked{% endif %}>I confirm the photo is mine and every link goes to the real item.</label>
+        {% if errors.confirm %}<span class="error-text" style="color:var(--danger);display:block">{{ errors.confirm }}</span>{% endif %}
+
+        <div class="form-actions">
+          {% if look %}
+            <button class="btn btn-danger" type="submit" form="delete-form">{{ icon('trash') }}Delete look</button>
+            <span class="spacer"></span>
+          {% endif %}
+          <a class="btn btn-quiet" href="{{ url_for('main.look', look_id=look.id) if look else url_for('main.feed') }}">Cancel</a>
+          <button class="btn btn-secondary" type="submit" name="action" value="draft">Save draft</button>
+          <button class="btn btn-primary" type="submit" name="action" value="post">{{ 'Save changes' if look else 'Post look' }}</button>
+        </div>
+      </section>
+    </div>
+  </form>
+  {% if look %}
+  <form id="delete-form" method="post" action="{{ url_for('posts.delete', look_id=look.id) }}" data-confirm="Delete “{{ look.title }}”? This can't be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
+  {% endif %}
+</div>
+
+<template id="piece-template">
+  <div class="piece-edit" data-piece>
+    <input type="hidden" name="item_id" value="">
+    <div class="piece-head"><span class="strong" data-piece-label>Piece</span>
+      <button class="btn btn-quiet btn-sm" type="button" data-remove-piece>Remove</button></div>
+    <label class="field"><span class="label-text">Shop link</span>
+      <input class="input" type="url" name="item_url" placeholder="s.shopee.co.th/…" data-url inputmode="url">
+      <span class="detected" data-detected aria-live="polite"></span></label>
+    <label class="field"><span class="label-text">Name</span>
+      <input class="input" name="item_name" maxlength="80" placeholder="e.g. Pearl hair clip set"></label>
+    <div class="row">
+      <label class="field"><span class="label-text">Price (฿)</span><input class="input" name="item_price" inputmode="numeric" placeholder="89" data-price></label>
+      <label class="field"><span class="label-text">Size</span><input class="input" name="item_size" maxlength="20" placeholder="Free size"></label>
+    </div>
+    <label class="field" style="margin-bottom:0"><span class="label-text">Fit note (optional)</span><input class="input" name="item_fit" maxlength="60"></label>
+  </div>
+</template>
+{% endblock %}
