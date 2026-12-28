@@ -61,6 +61,12 @@ def create_app(test_config=None):
         SIM_COMMISSION=0.05,      # shop commission on each purchase
         POSTER_SHARE=0.70,        # poster gets 70%, site keeps 30%
         # Static preview build for GitHub Pages (scripts/build_static.py).
+        # Lazada Affiliate Open API (automatic link conversion). Shopee is done by hand.
+        LAZADA_APP_KEY=os.environ.get("LAZADA_APP_KEY", ""),
+        LAZADA_APP_SECRET=os.environ.get("LAZADA_APP_SECRET", ""),
+        LAZADA_USER_TOKEN=os.environ.get("LAZADA_USER_TOKEN", ""),
+        LAZADA_API_URL=os.environ.get("LAZADA_API_URL", "https://api.lazada.co.th/rest"),
+        SHOPEE_CUSTOM_LINK_URL="https://affiliate.shopee.co.th/offer/custom_link",
         PREVIEW_MODE=False,
         FULL_SITE_URL=os.environ.get("FULL_SITE_URL", ""),
     )

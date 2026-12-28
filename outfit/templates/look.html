@@ -72,6 +72,7 @@
                 {% elif item.link_status == 'broken' %}<span class="badge danger">{{ icon('warning') }}Link broken</span>
                 {% elif item.link_status == 'rejected' %}<span class="badge danger">{{ icon('warning') }}Link blocked</span>
                 {% else %}<span class="badge warning">Not checked yet</span>{% endif %}
+                {% if item.affiliate_url %}<span class="badge tag" title="We may earn a commission from this link">Affiliate</span>{% endif %}
               </div>
               <div class="caption">{{ item.size }}{% if item.fit_note %} · {{ item.fit_note }}{% endif %}</div>
             </div>

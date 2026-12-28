@@ -37,6 +37,12 @@ def init_db(app):
     schema = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
     conn = sqlite3.connect(app.config["DATABASE"])
     conn.executescript(schema)
+    # Small migrations for databases made before a column existed.
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(items)")}
+    for name, ddl in (("affiliate_url", "TEXT"), ("affiliate_source", "TEXT NOT NULL DEFAULT ''"),
+                      ("affiliate_error", "TEXT NOT NULL DEFAULT ''")):
+        if name not in cols:
+            conn.execute(f"ALTER TABLE items ADD COLUMN {name} {ddl}")
     conn.commit()
     conn.close()
 

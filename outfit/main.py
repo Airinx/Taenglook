@@ -110,7 +110,11 @@ def go(item_id):
         return render_template("blocked_link.html", item=item), 410
     execute("INSERT INTO clicks (item_id, look_id, user_id) VALUES (?, ?, ?)",
             (item["id"], item["look_id"], g.user["id"] if g.user else None))
-    return redirect(item["url"], code=302)
+    target = item["url"]
+    aff = item["affiliate_url"] or ""
+    if aff and detect_platform(aff) == item["platform"]:
+        target = aff  # the site's own affiliate link
+    return redirect(target, code=302)
 
 
 @bp.route("/looks/<int:look_id>/save", methods=["POST"])

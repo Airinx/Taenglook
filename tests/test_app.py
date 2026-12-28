@@ -243,5 +243,103 @@ def test_google_login_redirects_to_google(google_app, monkeypatch):
     assert r.status_code == 302 and r.headers["Location"].startswith("https://accounts.google.com/")
 
 
+# ------------------------------------------------------------ affiliate links
+def admin_client(app):
+    client = app.test_client()
+    secret = pyotp.random_base32()
+    conn = db(app)
+    conn.execute("UPDATE users SET totp_secret = ?, totp_enabled = 1 WHERE role = 'admin'", (secret,))
+    conn.commit()
+    login(client, "admin@outfitideas.test", "Admin1234")
+    token = csrf(client, "/login/verify")
+    client.post("/login/verify", data={"code": pyotp.TOTP(secret).now(), "csrf_token": token})
+    return client
+
+
+def test_lazada_signature_matches_lazop_rule():
+    from outfit.affiliate import lazada_sign
+    import hashlib, hmac
+    params = {"b": "2", "a": "1"}
+    expected = hmac.new(b"secret", b"/marketing/getlinka1b2", hashlib.sha256).hexdigest().upper()
+    assert lazada_sign("secret", "/marketing/getlink", params) == expected
+
+
+def test_poster_cannot_paste_short_affiliate_links(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={
+        "csrf_token": token, "title": "Short", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "item_id": "", "item_name": "Shirt", "item_url": "https://s.shopee.co.th/abc123", "item_price": "250",
+        "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
+    assert r.status_code == 400 and "full product link" in r.get_data(as_text=True)
+
+
+def test_admin_pastes_shopee_affiliate_link_and_shop_button_uses_it(app):
+    client = admin_client(app)
+    item = db(app).execute("SELECT i.id FROM items i WHERE i.platform = 'Shopee' LIMIT 1").fetchone()["id"]
+    page = client.get("/admin/affiliate")
+    assert page.status_code == 200 and "Sub_id 1" in page.get_data(as_text=True)
+    token = csrf(client, "/admin/affiliate")
+    client.post("/admin/affiliate/shopee", data={"csrf_token": token, f"aff_{item}": "https://s.shopee.co.th/9zAbCd"})
+    assert db(app).execute("SELECT affiliate_url FROM items WHERE id = ?", (item,)).fetchone()[0] == "https://s.shopee.co.th/9zAbCd"
+    r = client.get(f"/go/{item}")
+    assert r.headers["Location"] == "https://s.shopee.co.th/9zAbCd"
+
+
+def test_admin_cannot_paste_a_non_shopee_link(app):
+    client = admin_client(app)
+    item = db(app).execute("SELECT i.id FROM items i WHERE i.platform = 'Shopee' LIMIT 1").fetchone()["id"]
+    token = csrf(client, "/admin/affiliate")
+    client.post("/admin/affiliate/shopee", data={"csrf_token": token, f"aff_{item}": "https://evil.example/x"})
+    assert db(app).execute("SELECT affiliate_url FROM items WHERE id = ?", (item,)).fetchone()[0] is None
+
+
+def test_lazada_link_converted_automatically_when_posting(app, monkeypatch):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    sent = {}
+
+    class FakeResp:
+        def json(self):
+            return {"code": "0", "result": {"data": {"url_batch_get_link_info_list": [
+                {"regular_promotion_link": "https://c.lazada.co.th/t/c.TEST01", "original_url": sent["data"]["inputValue"]}]}}}
+
+    def fake_post(url, data, timeout):
+        sent["url"], sent["data"] = url, data
+        return FakeResp()
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", fake_post)
+    client = app.test_client()
+    login(client)
+    token = csrf(client, "/post")
+    client.post("/post", data={
+        "csrf_token": token, "title": "Lazada look", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "item_id": "", "item_name": "Dress", "item_url": "https://www.lazada.co.th/products/i123-s456.html",
+        "item_price": "390", "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
+    row = db(app).execute("SELECT affiliate_url, affiliate_source FROM items WHERE name = 'Dress'").fetchone()
+    assert row["affiliate_url"] == "https://c.lazada.co.th/t/c.TEST01" and row["affiliate_source"] == "lazada_api"
+    assert sent["url"].endswith("/marketing/getlink") and sent["data"]["inputType"] == "url"
+    assert sent["data"]["subId1"].startswith("look") and sent["data"]["sign"].isupper()
+
+
+def test_lazada_failure_does_not_block_posting(app, monkeypatch):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    from outfit import affiliate
+    import requests as rq
+    def boom(*a, **k):
+        raise rq.ConnectionError("down")
+    monkeypatch.setattr(affiliate.requests, "post", boom)
+    client = app.test_client()
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={
+        "csrf_token": token, "title": "Down", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "item_id": "", "item_name": "Skirt", "item_url": "https://www.lazada.co.th/products/i9-s9.html",
+        "item_price": "200", "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
+    assert r.status_code == 302
+    row = db(app).execute("SELECT affiliate_url, affiliate_error FROM items WHERE name = 'Skirt'").fetchone()
+    assert row["affiliate_url"] is None and "Lazada" in row["affiliate_error"]
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

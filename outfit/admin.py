@@ -5,6 +5,8 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 
 from .db import audit, execute, query
 from .looks import BASE_SQL, decorate
+from .affiliate import (SHOPEE_AFFILIATE_HOSTS, convert_lazada_items, host_matches, lazada_ready,
+                        sub_ids)
 from .security import role_required
 from .server_session import ts, utcnow
 
@@ -197,3 +199,86 @@ def earnings():
     return render_template("admin/earnings.html", looks=looks, log=log,
                            rate=int(cfg["SIM_PURCHASE_RATE"] * 100), commission=int(cfg["SIM_COMMISSION"] * 100),
                            poster_share=int(share * 100))
+
+
+# ------------------------------------------------------------------ affiliate links
+AFF_SQL = """SELECT i.*, l.title AS look_title, l.status AS look_status, u.username
+             FROM items i JOIN looks l ON l.id = i.look_id JOIN users u ON u.id = l.user_id
+             WHERE i.platform = ? AND l.status IN ('live', 'hidden') AND i.link_status != 'rejected'"""
+
+
+@bp.route("/affiliate")
+@admin_only
+def affiliate():
+    pending_shopee = [dict(r) for r in query(AFF_SQL + " AND (i.affiliate_url IS NULL OR i.affiliate_url = '') ORDER BY i.look_id, i.position", ("Shopee",))]
+    # Shopee's Custom Link takes up to 5 links and ONE set of Sub_ids per request,
+    # so each batch is (part of) one look: Sub_id 1 = look, Sub_id 2 = poster.
+    by_look = {}
+    for r in pending_shopee:
+        by_look.setdefault(r["look_id"], []).append(r)
+    batches = []
+    for look_id, rows in by_look.items():
+        sub1, sub2 = sub_ids(look_id, rows[0]["username"])
+        for i in range(0, len(rows), 5):
+            batches.append({"look_id": look_id, "title": rows[0]["look_title"], "sub1": sub1, "sub2": sub2,
+                            "items": rows[i:i + 5]})
+    lazada = [dict(r) for r in query(AFF_SQL + " ORDER BY (i.affiliate_url IS NULL OR i.affiliate_url = '') DESC, i.look_id", ("Lazada",))]
+    done_shopee = query(AFF_SQL + " AND i.affiliate_url != '' ORDER BY i.look_id DESC LIMIT 50", ("Shopee",))
+    counts = {r["platform"]: (r["done"], r["total"]) for r in query(
+        """SELECT i.platform, SUM(CASE WHEN i.affiliate_url != '' THEN 1 ELSE 0 END) AS done, COUNT(*) AS total
+           FROM items i JOIN looks l ON l.id = i.look_id WHERE l.status IN ('live','hidden') GROUP BY i.platform""")}
+    return render_template("admin/affiliate.html", batches=batches, pending_count=len(pending_shopee),
+                           lazada=lazada, done_shopee=done_shopee, counts=counts, lazada_ready=lazada_ready(),
+                           custom_link_url=current_app.config["SHOPEE_CUSTOM_LINK_URL"])
+
+
+@bp.route("/affiliate/shopee", methods=["POST"])
+@admin_only
+def affiliate_shopee_save():
+    saved, bad = 0, []
+    for key, value in request.form.items():
+        if not key.startswith("aff_") or not value.strip():
+            continue
+        item_id = key[4:]
+        if not item_id.isdigit():
+            continue
+        link = value.strip()
+        if not host_matches(link, SHOPEE_AFFILIATE_HOSTS):
+            bad.append(item_id)
+            continue
+        execute("UPDATE items SET affiliate_url = ?, affiliate_source = 'manual', affiliate_error = '' WHERE id = ? AND platform = 'Shopee'",
+                (link[:500], int(item_id)))
+        saved += 1
+    if saved:
+        audit(g.user["id"], "affiliate.shopee_save", f"{saved} items")
+        flash(f"Saved {saved} Shopee affiliate link{'s' if saved != 1 else ''}. Shop buttons now use them.", "success")
+    if bad:
+        flash(f"{len(bad)} link{'s' if len(bad) != 1 else ''} weren't Shopee links (they must start with https://s.shopee.co.th/ or https://shopee.co.th/), so they weren't saved.", "danger")
+    if not saved and not bad:
+        flash("Paste at least one affiliate link first.", "info")
+    return redirect(url_for("admin.affiliate"))
+
+
+@bp.route("/affiliate/<int:item_id>/clear", methods=["POST"])
+@admin_only
+def affiliate_clear(item_id):
+    execute("UPDATE items SET affiliate_url = NULL, affiliate_source = '', affiliate_error = '' WHERE id = ?", (item_id,))
+    audit(g.user["id"], "affiliate.clear", f"item:{item_id}")
+    flash("Affiliate link removed. The Shop button uses the normal link again.", "info")
+    return redirect(url_for("admin.affiliate"))
+
+
+@bp.route("/affiliate/lazada", methods=["POST"])
+@admin_only
+def affiliate_lazada_convert():
+    if not lazada_ready():
+        flash("Lazada API isn't set up: add LAZADA_APP_KEY, LAZADA_APP_SECRET and LAZADA_USER_TOKEN, then restart.", "warning")
+        return redirect(url_for("admin.affiliate"))
+    only = request.form.get("item_id")
+    rows = query(AFF_SQL + (" AND i.id = ?" if only else " AND (i.affiliate_url IS NULL OR i.affiliate_url = '') LIMIT 40"),
+                 ("Lazada", int(only)) if only else ("Lazada",))
+    ok, failed = convert_lazada_items(rows)
+    audit(g.user["id"], "affiliate.lazada_convert", f"{ok} ok, {failed} failed")
+    flash(f"Lazada: converted {ok}, failed {failed}." + (" See the reason next to each failed link." if failed else ""),
+          "success" if ok and not failed else ("warning" if ok else "danger"))
+    return redirect(url_for("admin.affiliate"))

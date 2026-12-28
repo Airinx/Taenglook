@@ -43,6 +43,16 @@
     btn.addEventListener("click", (e) => { if (!loggedIn) { e.preventDefault(); window.openLoginSheet(); } });
   });
 
+  // ---------- copy-to-clipboard buttons (admin affiliate page) ----------
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    try { await navigator.clipboard.writeText(btn.dataset.copy); } catch (_) { return; }
+    const old = btn.textContent;
+    btn.textContent = "Copied ✓";
+    setTimeout(() => (btn.textContent = old), 1500);
+  });
+
   // ---------- confirm before destructive actions ----------
   document.querySelectorAll("form[data-confirm]").forEach((form) => {
     form.addEventListener("submit", (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); });

@@ -24,3 +24,9 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      - key: LAZADA_APP_KEY
+        sync: false
+      - key: LAZADA_APP_SECRET
+        sync: false
+      - key: LAZADA_USER_TOKEN
+        sync: false

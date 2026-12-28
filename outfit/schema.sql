@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS items (
     size         TEXT NOT NULL DEFAULT '',
     fit_note     TEXT NOT NULL DEFAULT '',
     link_status  TEXT NOT NULL DEFAULT 'unchecked' CHECK (link_status IN ('unchecked', 'verified', 'rejected', 'broken')),
+    affiliate_url    TEXT,                    -- the site's own affiliate link (Lazada API or pasted by an admin)
+    affiliate_source TEXT NOT NULL DEFAULT '', -- 'lazada_api' or 'manual'
+    affiliate_error  TEXT NOT NULL DEFAULT '',
     position     INTEGER NOT NULL DEFAULT 0
 );
 

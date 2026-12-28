@@ -1,0 +1,78 @@
+{% extends "admin/_layout.html" %}
+{% from "_icons.html" import icon %}
+{% block admin %}
+<div class="page-head" style="padding-top:0"><h1>Affiliate links</h1></div>
+<p class="muted" style="max-width:680px">Shop buttons use the site's own affiliate link when there is one. Posters only paste normal product links. Clicks are counted either way.</p>
+<div class="stats" style="margin-bottom:16px">
+  {% for plat in ['Shopee', 'Lazada'] %}{% set c = counts.get(plat, (0, 0)) %}
+  <div class="stat"><div class="label">{{ plat }}</div><div class="value">{{ c[0] or 0 }}/{{ c[1] }}</div><div class="caption">links converted</div></div>
+  {% endfor %}
+</div>
+
+<section class="panel" aria-labelledby="lz-h">
+  <div class="panel-head">
+    <h5 id="lz-h">Lazada · automatic</h5>
+    {% if lazada_ready %}<span class="badge verified">{{ icon('verified') }}API connected</span>{% else %}<span class="badge warning">API not set up</span>{% endif %}
+  </div>
+  {% if not lazada_ready %}
+    <p class="caption">Add <code>LAZADA_APP_KEY</code>, <code>LAZADA_APP_SECRET</code> and <code>LAZADA_USER_TOKEN</code> to the server's environment and restart. New Lazada links are then converted as soon as someone posts.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('admin.affiliate_lazada_convert') }}" style="margin-bottom:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-sm" type="submit">Convert all waiting Lazada links</button>
+    </form>
+  {% endif %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Piece</th><th>Status</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>{% for i in lazada %}
+      <tr><td>{{ i.name }}<br><span class="caption">in <a href="{{ url_for('main.look', look_id=i.look_id) }}">{{ i.look_title }}</a> · @{{ i.username }}</span></td>
+        <td>{% if i.affiliate_url %}<span class="badge verified">Converted</span><br><span class="caption" style="word-break:break-all">{{ i.affiliate_url }}</span>
+            {% elif i.affiliate_error %}<span class="badge danger">Failed</span><br><span class="caption">{{ i.affiliate_error }}</span>
+            {% else %}<span class="badge warning">Waiting</span>{% endif %}</td>
+        <td class="actions">{% if lazada_ready %}<form method="post" action="{{ url_for('admin.affiliate_lazada_convert') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}"><button class="btn btn-secondary btn-sm" type="submit">{{ 'Redo' if i.affiliate_url else 'Convert' }}</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No Lazada pieces yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="panel" aria-labelledby="sp-h">
+  <div class="panel-head"><h5 id="sp-h">Shopee · by hand · {{ pending_count }} waiting</h5>
+    <a class="btn btn-secondary btn-sm" href="{{ custom_link_url }}" target="_blank" rel="noopener noreferrer">{{ icon('external-link') }}Open Shopee Custom Link</a></div>
+  <ol class="caption" style="margin:0 0 16px;padding-left:18px">
+    <li>For one look below, click <strong>Copy all links</strong> and paste them into Custom Link (one per line).</li>
+    <li>Copy <strong>Sub_id 1</strong> and <strong>Sub_id 2</strong> into the matching boxes in Shopee, then click รับลิงก์ (Get link).</li>
+    <li>Shopee lists the links in the same order. Paste each one into the box next to its piece.</li>
+    <li>Click <strong>Save this batch</strong>.</li>
+  </ol>
+  {% for batch in batches %}
+  <form method="post" action="{{ url_for('admin.affiliate_shopee_save') }}" class="piece-edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel-head" style="margin-bottom:8px">
+      <span><span class="strong">{{ batch.title }}</span> <span class="caption">· {{ batch['items'] | length }} piece{{ 's' if batch['items'] | length > 1 }}</span></span>
+      <span class="row-gap" style="gap:6px">
+        <button class="btn btn-secondary btn-sm" type="button" data-copy="{{ batch['items'] | map(attribute='url') | join('\n') }}">Copy all links</button>
+        <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ batch.sub1 }}">Sub_id 1: {{ batch.sub1 }}</button>
+        <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ batch.sub2 }}">Sub_id 2: {{ batch.sub2 }}</button>
+      </span></div>
+    {% for i in batch['items'] %}
+      <div style="padding:10px 0;border-top:1px solid var(--line)">
+        <div class="row-gap" style="justify-content:space-between">
+          <span><span class="strong">{{ i.name }}</span> <span class="caption">· {{ i.price | baht }} · <a href="{{ url_for('main.look', look_id=i.look_id) }}">{{ i.look_title }}</a></span></span>
+          <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ i.url }}">Copy link</button>
+        </div>
+        <label class="field" style="margin:8px 0 0"><span class="sr-only">Affiliate link for {{ i.name }}</span>
+          <input class="input" name="aff_{{ i.id }}" type="url" inputmode="url" placeholder="Paste the s.shopee.co.th/… link from Custom Link"></label>
+      </div>
+    {% endfor %}
+    <div class="form-actions" style="margin-top:8px;padding-bottom:0"><button class="btn btn-primary" type="submit">Save this batch</button></div>
+  </form>
+  {% else %}<p class="muted">Every Shopee link has an affiliate link.</p>{% endfor %}
+
+  {% if done_shopee %}
+  <h6 style="margin:20px 0 8px">Converted recently</h6>
+  <div class="table-wrap"><table class="data"><tbody>{% for i in done_shopee %}
+    <tr><td>{{ i['name'] }} <span class="caption">· {{ i['look_title'] }}</span><br><span class="caption" style="word-break:break-all">{{ i['affiliate_url'] }}</span></td>
+      <td class="actions"><form method="post" action="{{ url_for('admin.affiliate_clear', item_id=i['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-quiet btn-sm" type="submit">Remove</button></form></td></tr>
+  {% endfor %}</tbody></table></div>
+  {% endif %}
+</section>
+{% endblock %}

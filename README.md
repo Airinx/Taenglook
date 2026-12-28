@@ -114,6 +114,15 @@ Update later with `git pull && sudo systemctl restart outfit-ideas`.
 
 If Google shows **redirect_uri_mismatch**, the address in `GOOGLE_REDIRECT_URI` and the one in Google Cloud must match letter for letter (`127.0.0.1` is not the same as `localhost`).
 
+## Affiliate links
+
+Posters paste normal product links (short or affiliate links are refused, since Shopee's terms forbid placing other people's affiliate links on our site). The **Shop** button then uses the site's own affiliate link when there is one:
+
+- **Lazada, automatic:** set `LAZADA_APP_KEY`, `LAZADA_APP_SECRET` and `LAZADA_USER_TOKEN`. New Lazada pieces are converted when someone posts (`/marketing/getlink`, Sub IDs `look<id>` and the poster's username). Admin → Affiliate links → **Convert all waiting Lazada links** does older ones.
+- **Shopee, by hand:** Shopee's Open API needs 1,000+ sales a month, so admins use Shopee Affiliate → Custom Link. Admin → Affiliate links groups pieces by look with copy buttons for the links and both Sub_ids; paste the results back and save.
+
+Clicks are counted in `/go/<id>` either way.
+
 ## Scaling note
 
 SQLite (in WAL mode) is plenty for a class project and a few hundred users with 2–4 Gunicorn workers. To grow, move to PostgreSQL: the SQL is standard and `outfit/db.py` is the only place that opens the database.

@@ -8,6 +8,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .db import execute, get_db, query
 from .looks import OCCASIONS, SIZES, STYLES, get_look
+from .affiliate import convert_look, is_short_link
 from .security import detect_platform, login_required
 
 bp = Blueprint("posts", __name__)
@@ -84,6 +85,9 @@ def validate(form, posting, photo_count):
             errors[f"piece{i}"] = "Name this piece."
         elif not p["platform"]:
             errors[f"piece{i}"] = "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG)."
+        elif is_short_link(p["url"]):
+            errors[f"piece{i}"] = ("Paste the full product link (open the item and copy the address), "
+                                   "not a short or affiliate link. We convert links ourselves.")
         else:
             try:
                 price = int(str(p["price"]).replace(",", "").replace("฿", ""))
@@ -124,10 +128,13 @@ def store(form, look_id, status, new_photos):
         old = old_items.get(p["id"])
         if old:
             # A changed link has to be checked again by an admin.
-            link_status = old["link_status"] if old["url"] == p["url"] else "unchecked"
+            same = old["url"] == p["url"]
+            link_status = old["link_status"] if same else "unchecked"
             db.execute(
-                "UPDATE items SET name=?, platform=?, url=?, price=?, size=?, fit_note=?, link_status=?, position=? WHERE id=?",
-                (p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], link_status, pos, old["id"]),
+                "UPDATE items SET name=?, platform=?, url=?, price=?, size=?, fit_note=?, link_status=?, position=?, "
+                "affiliate_url=?, affiliate_source=?, affiliate_error=? WHERE id=?",
+                (p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], link_status, pos,
+                 old["affiliate_url"] if same else None, old["affiliate_source"] if same else "", "", old["id"]),
             )
             kept_ids.add(p["id"])
         else:
@@ -169,6 +176,7 @@ def handle(look=None):
     if look and look["status"] == "hidden":
         status = "hidden"  # an admin hid it; editing must not bring it back by itself
     look_id = store(form, look["id"] if look else None, status, new_photos)
+    convert_look(look_id)  # Lazada: automatic. Shopee waits for an admin.
     return look_id, form, {}
 
 
