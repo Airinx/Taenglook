@@ -45,7 +45,7 @@
             <hr>
             <a href="{{ url_for('account.me') }}">My page</a>
             <a href="{{ url_for('account.edit_profile') }}">Edit profile</a>
-            <a href="{{ url_for('account.security') }}">Security &amp; 2-step</a>
+            <a href="{{ url_for('account.security') }}">Security{% if two_step_on() %} &amp; 2-step{% endif %}</a>
             {% if role == 'admin' %}<a href="{{ url_for('admin.overview') }}">Admin dashboard</a>{% endif %}
             <hr>
             <form method="post" action="{{ url_for('auth.logout') }}">

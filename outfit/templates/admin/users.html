@@ -7,7 +7,7 @@
   <tbody>{% for u in users %}
     <tr><td><span class="strong">{{ u['display_name'] }}</span> <span class="caption">@{{ u['username'] }}</span><br><span class="caption">{{ u['email'] }}</span></td>
       <td>{% if u['role'] == 'admin' %}<span class="badge dark">Admin</span>{% else %}<span class="badge tag">Member</span>{% endif %}</td>
-      <td class="caption">{{ 'Password' if u['password_hash'] else '' }}{{ ' + ' if u['password_hash'] and u['google_sub'] else '' }}{{ 'Google' if u['google_sub'] else '' }}{% if u['totp_enabled'] %} · 2-step on{% endif %}</td>
+      <td class="caption">{{ 'Password' if u['password_hash'] else '' }}{{ ' + ' if u['password_hash'] and u['google_sub'] else '' }}{{ 'Google' if u['google_sub'] else '' }}{% if two_step_on() and u['totp_enabled'] %} · 2-step on{% endif %}</td>
       <td class="num">{{ u['posts'] }}</td>
       <td>{% if u['status'] == 'banned' %}<span class="badge danger">Suspended</span>{% else %}<span class="badge verified">Active</span>{% endif %}</td>
       <td class="actions">{% if u['id'] != current_user['id'] %}
