@@ -282,3 +282,33 @@ def affiliate_lazada_convert():
     flash(f"Lazada: converted {ok}, failed {failed}." + (" See the reason next to each failed link." if failed else ""),
           "success" if ok and not failed else ("warning" if ok else "danger"))
     return redirect(url_for("admin.affiliate"))
+
+
+# ------------------------------------------------------------------ database viewer (read-only)
+DB_TABLES = ["users", "looks", "look_photos", "items", "saves", "clicks", "reports", "audit_log", "sessions"]
+# Never shown, even to admins: hashes, secrets and session contents.
+HIDDEN = {"password_hash", "totp_secret", "id_hash", "data", "payout_account"}
+
+
+@bp.route("/database")
+@bp.route("/database/<table>")
+@admin_only
+def database(table=None):
+    from .db import is_postgres
+
+    engine = "PostgreSQL" if is_postgres(current_app.config["DATABASE_URL"]) else "SQLite"
+    counts = {t: query(f"SELECT COUNT(*) AS n FROM {t}", one=True)["n"] for t in DB_TABLES}
+    rows, columns, page, pages = [], [], 1, 1
+    if table is not None:
+        if table not in DB_TABLES:
+            abort(404)
+        per = 50
+        pages = max(1, -(-counts[table] // per))
+        page = min(max(1, request.args.get("page", 1, type=int)), pages)
+        order = "created_at DESC" if table in ("saves", "sessions") else "id DESC"
+        raw = query(f"SELECT * FROM {table} ORDER BY {order} LIMIT ? OFFSET ?", (per, (page - 1) * per))
+        if raw:
+            columns = list(dict(raw[0]).keys())
+        rows = [{c: ("•••• hidden" if c in HIDDEN and r[c] else r[c]) for c in columns} for r in raw]
+    return render_template("admin/database.html", engine=engine, counts=counts, table=table,
+                           columns=columns, rows=rows, page=page, pages=pages)

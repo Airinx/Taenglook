@@ -457,5 +457,17 @@ def test_guest_can_swipe_but_must_log_in_to_save(app, client):
     assert r.status_code == 302 and "/login" in r.headers["Location"]
 
 
+
+def test_admin_database_viewer_hides_secrets(app):
+    client = admin_client(app)
+    page = client.get("/admin/database/users").get_data(as_text=True)
+    assert "mint@outfitideas.test" in page and "scrypt" not in page and "hidden" in page
+    assert client.get("/admin/database/sessions").status_code == 200
+    assert client.get("/admin/database/not_a_table").status_code == 404
+    member = app.test_client()
+    login(member)
+    assert member.get("/admin/database").status_code == 403
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

@@ -8,6 +8,7 @@
       <a href="{{ url_for('admin.overview') }}" {% if ep == 'admin.overview' %}aria-current="page"{% endif %}>Overview</a>
       <a href="{{ url_for('admin.posts') }}" {% if ep == 'admin.posts' %}aria-current="page"{% endif %}>Posts &amp; links</a>
       <a href="{{ url_for('admin.affiliate') }}" {% if ep.startswith('admin.affiliate') %}aria-current="page"{% endif %}>Affiliate links</a>
+      <a href="{{ url_for('admin.database') }}" {% if ep == 'admin.database' %}aria-current="page"{% endif %}>Database</a>
       <a href="{{ url_for('admin.users') }}" {% if ep == 'admin.users' %}aria-current="page"{% endif %}>Users</a>
       <a href="{{ url_for('admin.reports') }}" {% if ep == 'admin.reports' %}aria-current="page"{% endif %}>Reported posts</a>
       <a href="{{ url_for('admin.earnings') }}" {% if ep == 'admin.earnings' %}aria-current="page"{% endif %}>Earnings &amp; log</a>

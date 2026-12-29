@@ -498,3 +498,4 @@ body.preview .topbar .actions { margin-left: auto; }
 .split { display: flex; border: 1.5px solid var(--ink); border-radius: var(--radius-md); overflow: hidden; margin: 8px 0 12px; font-size: 14px; }
 .split > div { padding: 10px 12px; }
 .split > div:first-child { background: var(--ink); color: var(--surface-200); }
+.db-table th, .db-table td { white-space: nowrap; font-size: 13px; }
