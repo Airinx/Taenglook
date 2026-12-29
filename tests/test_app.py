@@ -206,7 +206,8 @@ def test_member_can_post_a_look(app, client):
 
 
 def test_health_check(client):
-    assert client.get("/healthz").get_json() == {"status": "ok"}
+    body = client.get("/healthz").get_json()
+    assert body["status"] == "ok" and body["database"] == ("postgresql" if PG_URL else "sqlite") and body["looks"] > 0
 
 
 # ------------------------------------------------------------ Google sign-in
