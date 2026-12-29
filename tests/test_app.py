@@ -691,5 +691,19 @@ def test_post_form_has_no_sizes_box_and_sizes_come_from_pieces(app, client):
     assert db(app).execute("SELECT sizes FROM looks WHERE title = 'No sizes box'").fetchone()[0] == "M,L"
 
 
+
+def test_feed_is_random_by_default_and_stable_with_a_seed(client):
+    import re as _re
+    ids = lambda html: _re.findall(r'href="/looks/(\d+)"', html)
+    page = client.get("/").get_data(as_text=True)
+    assert 'value="random" selected' in page
+    a = ids(client.get("/?seed=11").get_data(as_text=True))
+    b = ids(client.get("/?seed=11").get_data(as_text=True))
+    c = ids(client.get("/?seed=4321").get_data(as_text=True))
+    assert a == b and a != c
+    more = client.get("/?seed=11&page=2").get_data(as_text=True)
+    assert len(set(ids(more))) == len(ids(more))  # no look twice
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

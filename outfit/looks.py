@@ -15,7 +15,7 @@ BUDGETS = {
     "1000-1500": ("฿1,000–1,500", 1001, 1500),
     "1500plus": ("฿1,500+", 1501, 10**9),
 }
-SORTS = {"saved": "Most saved", "new": "Newest", "low": "Lowest total"}
+SORTS = {"random": "Random", "saved": "Most saved", "new": "Newest", "low": "Lowest total"}
 
 # Short names used by the swipe page and the phone chips.
 SHORT = {"Concert / themed": "Concert", "Cafe / hangout": "Cafe"}
@@ -119,9 +119,15 @@ def find_looks(filters, limit=48, offset=0, status="live"):
     if hi is not None:
         having.append("COALESCE(SUM(i.price), 0) BETWEEN ? AND ?")
 
-    order = {"saved": "save_count DESC, l.id DESC", "new": "l.created_at DESC, l.id DESC", "low": "total ASC"}[
-        filters.get("sort") if filters.get("sort") in SORTS else "saved"
-    ]
+    sort = filters.get("sort") if filters.get("sort") in SORTS else "saved"
+    order_params = []
+    if sort == "random":
+        # A shuffle that stays the same for one visit (same seed), so "Show more" adds new looks
+        # instead of repeating. Plain arithmetic works the same in PostgreSQL and SQLite.
+        order = "((l.id * 7919 + ?) % 10007), l.id"
+        order_params = [int(filters.get("seed") or 1)]
+    else:
+        order = {"saved": "save_count DESC, l.id DESC", "new": "l.created_at DESC, l.id DESC", "low": "total ASC"}[sort]
     sql = BASE_SQL + " WHERE " + " AND ".join(where) + " GROUP BY l.id, u.id"
     hparams = []
     if having:
@@ -129,7 +135,7 @@ def find_looks(filters, limit=48, offset=0, status="live"):
         if hi is not None:
             hparams = [lo, hi]
     count = query(f"SELECT COUNT(*) AS n FROM ({sql}) AS found", params + hparams, one=True)["n"]
-    rows = query(sql + f" ORDER BY {order} LIMIT ? OFFSET ?", params + hparams + [limit, offset])
+    rows = query(sql + f" ORDER BY {order} LIMIT ? OFFSET ?", params + hparams + order_params + [limit, offset])
     return decorate(rows), count
 
 

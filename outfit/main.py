@@ -1,4 +1,5 @@
 """Pages every role can use: feed, look, shop links, saved, swipe, compare."""
+import secrets
 from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request,
                    session, url_for)
 
@@ -32,7 +33,8 @@ def read_filters(args):
         "size": args.get("size") if args.get("size") in SIZES else None,
         "shops": [s for s in args.getlist("shop") if s in SHOPS],
         "verified": args.get("verified") == "1",
-        "sort": args.get("sort") if args.get("sort") in SORTS else "saved",
+        "sort": args.get("sort") if args.get("sort") in SORTS else "random",
+        "seed": args.get("seed", type=int) or 0,
         "q": args.get("q", "").strip()[:80],
         "words": words,
         "max_budget": max_budget,
@@ -73,10 +75,14 @@ def active_chips(f):
 def feed():
     f = read_filters(request.args)
     page = max(1, min(request.args.get("page", 1, type=int), 20))
+    if f["sort"] == "random" and not f["seed"]:
+        f["seed"] = secrets.randbelow(10006) + 1  # new shuffle on every fresh visit
     per_page = 200 if current_app.config["PREVIEW_MODE"] else PAGE
     looks, count = find_looks(f, limit=per_page * page)
     more_args = {k: v for k, v in request.args.lists()}
     more_args["page"] = [str(page + 1)]
+    if f["sort"] == "random":
+        more_args["seed"] = [str(f["seed"])]
     return render_template(
         "feed.html", looks=looks, count=count, f=f, chips=active_chips(f),
         occasions=OCCASIONS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,

@@ -45,7 +45,7 @@ TH = {
     "Filter looks": "กรองลุค", "Clear all": "ล้างทั้งหมด", "Occasion": "โอกาส", "Style": "สไตล์", "Total budget": "งบรวม",
     "Under ฿500": "ไม่เกิน ฿500", "My size": "ไซส์ของฉัน", "Shop on": "ร้านค้า", "Only verified links": "เฉพาะลิงก์ที่ตรวจแล้ว",
     "Show looks": "แสดงลุค", "All looks": "ลุคทั้งหมด", "Sort": "เรียง", "Sort: Most saved": "เรียง: บันทึกมากสุด",
-    "Sort: Newest": "เรียง: ใหม่สุด", "Sort: Lowest total": "เรียง: ราคารวมถูกสุด", "Most saved": "บันทึกมากสุด",
+    "Sort: Newest": "เรียง: ใหม่สุด", "Sort: Random": "เรียง: สุ่ม", "Random": "สุ่ม", "Sort: Lowest total": "เรียง: ราคารวมถูกสุด", "Most saved": "บันทึกมากสุด",
     "Newest": "ใหม่สุด", "Lowest total": "ราคารวมถูกสุด", "Verified": "ตรวจแล้ว", "Show more looks": "ดูลุคเพิ่ม",
     "Active filters": "ตัวกรองที่ใช้อยู่", "Results": "ผลการค้นหา", "No looks match all of these": "ไม่มีลุคที่ตรงกับทุกเงื่อนไข",
     "Try a higher budget or remove a filter.": "ลองเพิ่มงบ หรือเอาตัวกรองออกบางอัน", "Clear filters": "ล้างตัวกรอง",
