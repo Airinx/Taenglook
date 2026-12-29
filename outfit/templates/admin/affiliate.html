@@ -21,6 +21,11 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-primary btn-sm" type="submit">Convert all waiting Lazada links</button>
     </form>
+    <form method="post" action="{{ url_for('admin.affiliate_lazada_prices') }}" style="margin:-4px 0 12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary btn-sm" type="submit">Update Lazada prices now</button>
+      <span class="caption">Prices also update by themselves every 6 hours.</span>
+    </form>
   {% endif %}
   <div class="table-wrap"><table class="data">
     <thead><tr><th>Piece</th><th>Status</th><th><span class="sr-only">Action</span></th></tr></thead>

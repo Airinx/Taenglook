@@ -166,7 +166,7 @@ def execute(sql, params=()):
 
 MIGRATIONS = {
     "items": (("affiliate_url", "TEXT"), ("affiliate_source", "TEXT NOT NULL DEFAULT ''"),
-              ("affiliate_error", "TEXT NOT NULL DEFAULT ''")),
+              ("affiliate_error", "TEXT NOT NULL DEFAULT ''"), ("price_checked_at", "TEXT")),
     "users": (("policy_version", "INTEGER NOT NULL DEFAULT 0"), ("policy_accepted_at", "TEXT")),
 }
 

@@ -268,6 +268,20 @@ def affiliate_clear(item_id):
     return redirect(url_for("admin.affiliate"))
 
 
+@bp.route("/affiliate/lazada/prices", methods=["POST"])
+@admin_only
+def affiliate_lazada_prices():
+    from .affiliate import refresh_lazada_prices
+
+    if not lazada_ready():
+        flash("Lazada API isn't set up.", "warning")
+    else:
+        checked, changed = refresh_lazada_prices()
+        audit(g.user["id"], "affiliate.lazada_prices", f"{checked} checked, {changed} changed")
+        flash(f"Lazada prices checked: {checked}, changed: {changed}.", "success")
+    return redirect(url_for("admin.affiliate"))
+
+
 @bp.route("/affiliate/lazada", methods=["POST"])
 @admin_only
 def affiliate_lazada_convert():

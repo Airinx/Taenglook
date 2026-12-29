@@ -78,6 +78,7 @@
             </div>
             <div class="right">
               <div class="price">{{ item.price | baht }}</div>
+              {% if item.platform == 'Lazada' and item.price_checked_at %}<div class="caption" title="Checked {{ item.price_checked_at }} UTC">Lazada price · updated {{ item.price_checked_at[:10] }}</div>{% endif %}
               {% if item.link_status != 'rejected' %}
               <a class="shop" href="{{ url_for('main.go', item_id=item.id) }}" target="_blank" rel="noopener noreferrer nofollow" data-shop-link aria-label="Shop {{ item.name }} on {{ item.platform }} (opens in a new tab)">Shop {{ icon('external-link') }}</a>
               {% endif %}

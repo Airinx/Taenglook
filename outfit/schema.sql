@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS items (
     affiliate_url    TEXT,                    -- the site's own affiliate link (Lazada API or pasted by an admin)
     affiliate_source TEXT NOT NULL DEFAULT '', -- 'lazada_api' or 'manual'
     affiliate_error  TEXT NOT NULL DEFAULT '',
+    price_checked_at TEXT,                    -- last time the price was read from the shop (Lazada)
     position     INTEGER NOT NULL DEFAULT 0
 );
 

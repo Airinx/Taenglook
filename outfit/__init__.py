@@ -203,4 +203,24 @@ def create_app(test_config=None):
     from .seed import seed_command
 
     app.cli.add_command(seed_command)
+
+    import click
+
+    @app.cli.command("refresh-prices")
+    def refresh_prices_command():
+        """Read current Lazada prices (run every few hours by a timer)."""
+        from .affiliate import refresh_lazada_prices
+
+        checked, changed = refresh_lazada_prices()
+        click.echo(f"Lazada prices: checked {checked}, changed {changed}")
+
+    @app.cli.command("repair-links")
+    def repair_links_command():
+        """Trim saved shop links to plain product links."""
+        from .affiliate import repair_links
+
+        fixed, broken = repair_links()
+        click.echo(f"Links trimmed: {fixed}")
+        for b in broken:
+            click.echo(f"  can't repair (paste the link again): {b}")
     return app

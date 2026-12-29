@@ -616,5 +616,48 @@ def test_long_thai_shopee_link_is_trimmed_not_cut(app, client):
     assert url == "https://shopee.co.th/product/1116648358/25092367898"
 
 
+
+def test_lazada_prices_follow_lazada_after_posting(app, monkeypatch):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    live = {"price": 199.0}
+
+    class FakeResp:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            if self.data.get("productIds"):
+                ids = self.data["productIds"].strip("[]").split(",")
+                return {"code": "0", "result": {"data": [{"productId": int(i), "discountPrice": live["price"]} for i in ids]}}
+            return {"code": "0", "result": {"data": {"urlBatchGetLinkInfoList": [{"regularPromotionLink": "https://s.lazada.co.th/s.X1"}]}}}
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", lambda url, data, timeout: FakeResp(data))
+    client = app.test_client()
+    login(client)
+    token = csrf(client, "/post")
+    client.post("/post", data=post_data(token, title="Live price", item_name="Laz top", item_price="250",
+                                        item_url="https://www.lazada.co.th/products/pdp-i5133454218-s1.html", action="draft"))
+    row = db(app).execute("SELECT price, price_checked_at FROM items WHERE name = 'Laz top'").fetchone()
+    assert row["price"] == 199 and row["price_checked_at"]   # posted ฿250, Lazada says ฿199
+    live["price"] = 149.0                                    # price drops on Lazada later
+    with app.app_context():
+        from outfit.affiliate import refresh_lazada_prices
+        checked, changed = refresh_lazada_prices()
+    assert changed >= 1
+    assert db(app).execute("SELECT price FROM items WHERE name = 'Laz top'").fetchone()[0] == 149
+
+
+def test_repair_links_trims_cut_lazada_links(app):
+    conn = db(app)
+    item = conn.execute("SELECT id FROM items WHERE platform = 'Lazada' LIMIT 1").fetchone()[0]
+    conn.execute("UPDATE items SET url = ? WHERE id = ?", ("https://www.lazada.co.th/products/qrhyk-2026-i16349790620-s1" + "x" * 30, item))
+    conn.commit()
+    with app.app_context():
+        from outfit.affiliate import repair_links
+        fixed, broken = repair_links()
+    assert db(app).execute("SELECT url FROM items WHERE id = ?", (item,)).fetchone()[0] == "https://www.lazada.co.th/products/pdp-i16349790620.html"
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

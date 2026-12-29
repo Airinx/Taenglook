@@ -235,6 +235,75 @@ def lazada_product_info(product_id):
     return None, "Lazada doesn't list this product for affiliates."
 
 
+def lazada_prices(product_ids):
+    """{product_id: price} for up to 20 Lazada products in one call. Missing ids are left out."""
+    ids = [str(p) for p in product_ids if str(p).isdigit()][:20]
+    if not ids:
+        return {}
+    cfg = current_app.config
+    api = "/marketing/product/feed"
+    params = {"app_key": cfg["LAZADA_APP_KEY"], "timestamp": str(int(time.time() * 1000)), "sign_method": "sha256",
+              "userToken": cfg["LAZADA_USER_TOKEN"], "offerType": "1", "productIds": "[" + ",".join(ids) + "]",
+              "page": "1", "limit": str(len(ids))}
+    params["sign"] = lazada_sign(cfg["LAZADA_APP_SECRET"], api, params)
+    try:
+        body = requests.post(cfg["LAZADA_API_URL"].rstrip("/") + api, data=params, timeout=15).json()
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("Lazada price refresh failed: %s", exc)
+        return {}
+    out = {}
+    for p in _as_list((body.get("result") or {}).get("data")):
+        try:
+            price = int(round(float(p.get("discountPrice") or p.get("price"))))
+        except (TypeError, ValueError):
+            continue
+        if 1 <= price <= 100000:
+            out[str(p.get("productId"))] = price
+    return out
+
+
+def refresh_lazada_prices():
+    """Update every Lazada piece to its current price on Lazada. Returns (checked, changed)."""
+    if not lazada_ready():
+        return 0, 0
+    db = get_db()
+    rows = db.execute("SELECT id, url, price FROM items WHERE platform = 'Lazada'").fetchall()
+    by_pid = {}
+    for r in rows:
+        pid = lazada_product_id(r["url"])
+        if pid:
+            by_pid.setdefault(pid, []).append(r)
+    pids = list(by_pid)
+    checked = changed = 0
+    from .server_session import ts, utcnow
+    now = ts(utcnow())
+    for i in range(0, len(pids), 20):
+        prices = lazada_prices(pids[i:i + 20])
+        for pid, price in prices.items():
+            for r in by_pid.get(pid, []):
+                checked += 1
+                if r["price"] != price:
+                    changed += 1
+                db.execute("UPDATE items SET price = ?, price_checked_at = ? WHERE id = ?", (price, now, r["id"]))
+    db.commit()
+    return checked, changed
+
+
+def repair_links():
+    """Trim saved links to the plain product link (fixes links cut at 500 characters)."""
+    db = get_db()
+    fixed, broken = 0, []
+    for r in db.execute("SELECT id, name, url FROM items").fetchall():
+        clean = clean_product_url(r["url"])
+        if clean and clean != r["url"]:
+            db.execute("UPDATE items SET url = ? WHERE id = ?", (clean, r["id"]))
+            fixed += 1
+        elif not clean and host_of(r["url"]).endswith(("shopee.co.th", "lazada.co.th")):
+            broken.append(f'{r["id"]}: {r["name"]}')
+    db.commit()
+    return fixed, broken
+
+
 def convert_lazada_items(items):
     """items: rows with id, url, look_id, username. Returns (converted, failed)."""
     if not lazada_ready():
@@ -264,3 +333,15 @@ def convert_look(look_id):
            WHERE i.look_id = ? AND i.platform = 'Lazada' AND (i.affiliate_url IS NULL OR i.affiliate_url = '')""",
         (look_id,)).fetchall()
     convert_lazada_items(rows)
+    # Start the "live price" clock for this look's Lazada pieces right away.
+    db = get_db()
+    items = db.execute("SELECT id, url FROM items WHERE look_id = ? AND platform = 'Lazada'", (look_id,)).fetchall()
+    pids = {r["id"]: lazada_product_id(r["url"]) for r in items}
+    prices = lazada_prices([p for p in pids.values() if p])
+    if prices:
+        from .server_session import ts, utcnow
+        now = ts(utcnow())
+        for item_id, pid in pids.items():
+            if pid in prices:
+                db.execute("UPDATE items SET price = ?, price_checked_at = ? WHERE id = ?", (prices[pid], now, item_id))
+        db.commit()
