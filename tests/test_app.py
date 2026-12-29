@@ -503,5 +503,25 @@ def test_mixed_post_converts_lazada_now_and_queues_shopee_for_admin(app, monkeyp
     assert calls == ["https://www.lazada.co.th/products/i11-s22.html"]  # Shopee never sent to Lazada
 
 
+
+def test_lazada_real_camelcase_reply_is_understood(app, monkeypatch):
+    """Shape copied from a real /marketing/getlink reply (Dec 2026)."""
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+
+    class FakeResp:
+        def json(self):
+            return {"result": {"data": {"urlBatchGetLinkInfoList": [{
+                "regularCommission": "5%", "productId": "5133454218",
+                "regularPromotionLink": "https://s.lazada.co.th/s.0JFLk0?t=p-abc",
+                "originalUrl": "https://www.lazada.co.th/products/pdp-i5133454218-s21678241506.html"}],
+                "errorInfoList": [], "errorCount": 0}, "success": True}, "code": "0"}
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", lambda url, data, timeout: FakeResp())
+    with app.test_request_context():
+        link, err = affiliate.lazada_get_link("https://www.lazada.co.th/products/pdp-i5133454218-s21678241506.html", 1, "mint")
+    assert link == "https://s.lazada.co.th/s.0JFLk0?t=p-abc" and err is None
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

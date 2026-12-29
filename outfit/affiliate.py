@@ -97,14 +97,26 @@ def lazada_get_link(url, look_id, username):
     if str(body.get("code")) != "0":
         return None, f"Lazada said: {body.get('message') or body.get('code')}"
     data = (body.get("result") or {}).get("data") or {}
-    for entry in _as_list(data.get("url_batch_get_link_info_list")) + _as_list(data.get("product_batch_get_link_info_list")):
-        link = (entry.get("regular_promotion_link") or "").strip()
+    # The live API answers in camelCase; the docs show snake_case. Accept both.
+    entries = []
+    for key in ("urlBatchGetLinkInfoList", "url_batch_get_link_info_list",
+                "productBatchGetLinkInfoList", "product_batch_get_link_info_list"):
+        entries += _as_list(data.get(key))
+    for entry in entries:
+        link = (_pick(entry, "regularPromotionLink", "regular_promotion_link") or "").strip()
         if link and link.lower() != "null" and host_matches(link, LAZADA_AFFILIATE_HOSTS):
             return link, None
-    errors = _as_list(data.get("error_info_list"))
+    errors = _as_list(data.get("errorInfoList")) + _as_list(data.get("error_info_list"))
     if errors:
-        return None, f"Lazada said: {errors[0].get('error_msg', 'no link for this product')}"
+        return None, f"Lazada said: {_pick(errors[0], 'errorMsg', 'error_msg') or 'no link for this product'}"
     return None, "Lazada didn't return a link for this product."
+
+
+def _pick(d, *keys):
+    for k in keys:
+        if isinstance(d, dict) and d.get(k):
+            return d[k]
+    return None
 
 
 def convert_lazada_items(items):
