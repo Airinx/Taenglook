@@ -253,9 +253,9 @@ textarea.input { min-height: 96px; resize: vertical; }
 .load-more { display: flex; justify-content: center; margin-top: var(--s6); }
 @media (min-width: 1024px) {
   .feed-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--s6); padding-top: var(--s5); }
-  .filters { display: block !important; position: sticky; top: 100px; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; border-right: 1px solid var(--line); padding-right: var(--s5); }
+  .filters { display: block !important; position: sticky; top: 100px; z-index: 1; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; border-right: 1px solid var(--line); padding-right: var(--s5); }
   .filters .sheet-head, .filters .sheet-foot .count-btn { display: none; }
-  .filters.as-sheet { position: sticky; transform: none; left: auto; top: 100px; bottom: auto; width: auto; max-height: calc(100vh - 120px); box-shadow: none; border-radius: 0; background: transparent; }
+  .filters.as-sheet { position: sticky; transform: none; left: auto; top: 100px; bottom: auto; width: auto; max-height: calc(100vh - 120px); box-shadow: none; border-radius: 0; background: transparent; z-index: 1; overscroll-behavior: contain; }
   .filters.as-sheet::before { display: none; }
   .filters .sheet-body { padding: 0; overflow: visible; }
   .filters .sheet-foot { display: none; }
