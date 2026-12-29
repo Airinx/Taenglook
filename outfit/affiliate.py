@@ -23,8 +23,12 @@ from .db import get_db
 
 log = logging.getLogger(__name__)
 
-# Short links are what affiliate tools hand out. Posters may not use them.
-SHORT_LINK_HOSTS = {"s.shopee.co.th", "shope.ee", "shp.ee", "c.lazada.co.th", "s.lazada.co.th"}
+# Short links: what the shop apps' Share button and affiliate tools hand out.
+# We open them on the server and keep only the plain product link, so a poster's
+# own affiliate tracking never reaches our pages (Shopee terms 8.5 ซ).
+SHORT_LINK_HOSTS = {"s.shopee.co.th", "shope.ee", "shp.ee", "th.shp.ee", "c.lazada.co.th", "s.lazada.co.th",
+                    "vt.tiktok.com", "vm.tiktok.com"}
+SHOP_HOSTS = {"Shopee": ("shopee.co.th",), "Lazada": ("lazada.co.th",), "TikTok Shop": ("tiktok.com",)}
 
 # Where a pasted (admin) affiliate link may point.
 SHOPEE_AFFILIATE_HOSTS = ("s.shopee.co.th", "shope.ee", "shp.ee", "shopee.co.th")
@@ -39,7 +43,78 @@ def host_of(url):
 
 
 def is_short_link(url):
-    return host_of(url) in SHORT_LINK_HOSTS
+    host = host_of(url)
+    return host in SHORT_LINK_HOSTS or host.endswith(".shp.ee")
+
+
+def clean_product_url(url):
+    """Full product link without tracking (query string, fragment)."""
+    parsed = urlparse(url.strip())
+    host = (parsed.hostname or "").lower()
+    if host_matches(url, SHOP_HOSTS["Lazada"]):
+        pid = lazada_product_id(url)
+        return f"https://www.lazada.co.th/products/pdp-i{pid}.html" if pid else None
+    if host_matches(url, SHOP_HOSTS["Shopee"]):
+        m = re.search(r"/product/(\d+)/(\d+)", parsed.path) or re.search(r"-i\.(\d+)\.(\d+)", parsed.path)
+        return f"https://shopee.co.th/product/{m.group(1)}/{m.group(2)}" if m else None
+    if host_matches(url, SHOP_HOSTS["TikTok Shop"]):
+        return f"https://{host}{parsed.path}" if parsed.path.strip("/") else None
+    return None
+
+
+def _follow(url):
+    """Follow redirects from a short link. Only the shops' own short-link hosts are fetched."""
+    if not is_short_link(url) or urlparse(url).scheme != "https":
+        return None
+    session = requests.Session()
+    session.max_redirects = 5
+    try:
+        r = session.get(url, timeout=6, allow_redirects=True, stream=True,
+                        headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"})
+        r.close()
+        return r.url
+    except requests.RequestException as exc:
+        log.info("Short link didn't open: %s", exc)
+        return None
+
+
+def resolve_link(url):
+    """Turn a shop short link into its plain product link. Returns (full_url, error)."""
+    url = (url or "").strip()
+    if not is_short_link(url):
+        return url, None
+    host = host_of(url)
+    if host.endswith("lazada.co.th"):
+        # Lazada's short links open with JavaScript, so ask the API which product it is.
+        if lazada_ready():
+            pid, err = lazada_product_id_from_short(url)
+            if pid:
+                return f"https://www.lazada.co.th/products/pdp-i{pid}.html", None
+        return None, ("We couldn't open this Lazada short link. In the Lazada app tap Share → Copy link, "
+                      "or open the item in a browser and copy the address.")
+    final = _follow(url)
+    clean = clean_product_url(final) if final else None
+    if clean:
+        return clean, None
+    return None, "We couldn't open this short link. Open the item in the shop and copy its full address instead."
+
+
+def lazada_product_id_from_short(url):
+    cfg = current_app.config
+    api = "/marketing/getlink"
+    params = {"app_key": cfg["LAZADA_APP_KEY"], "timestamp": str(int(time.time() * 1000)), "sign_method": "sha256",
+              "userToken": cfg["LAZADA_USER_TOKEN"], "inputType": "url", "inputValue": url}
+    params["sign"] = lazada_sign(cfg["LAZADA_APP_SECRET"], api, params)
+    try:
+        body = requests.post(cfg["LAZADA_API_URL"].rstrip("/") + api, data=params, timeout=8).json()
+    except (requests.RequestException, ValueError):
+        return None, "unreachable"
+    data = (body.get("result") or {}).get("data") or {}
+    for e in _as_list(data.get("urlBatchGetLinkInfoList")) + _as_list(data.get("url_batch_get_link_info_list")):
+        pid = _pick(e, "productId", "product_id")
+        if pid and str(pid).isdigit():
+            return str(pid), None
+    return None, "not_found"
 
 
 def host_matches(url, allowed):

@@ -54,7 +54,7 @@ def read_form():
         pieces.append({
             "id": ids[i] if i < len(ids) else "",
             "name": names[i].strip()[:80],
-            "url": urls[i].strip()[:500],
+            "url": urls[i].strip()[:3000],  # long Thai product links are shortened in resolve_pieces()
             "price": prices[i].strip() if i < len(prices) else "",
             "size": (sizes[i] if i < len(sizes) else "").strip()[:20],
             "fit_note": (fits[i] if i < len(fits) else "").strip()[:60],
@@ -87,8 +87,8 @@ def validate(form, posting, photo_count):
         elif not p["platform"]:
             errors[f"piece{i}"] = "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG)."
         elif is_short_link(p["url"]):
-            errors[f"piece{i}"] = ("Paste the full product link (open the item and copy the address), "
-                                   "not a short or affiliate link. We convert links ourselves.")
+            errors[f"piece{i}"] = ("We couldn't open this short link. Open the item in the shop and copy its "
+                                   "full address instead.")
         else:
             try:
                 price = int(str(p["price"]).replace(",", "").replace("฿", ""))
@@ -154,8 +154,36 @@ def store(form, look_id, status, new_photos):
     return look_id
 
 
+def resolve_pieces(form):
+    """Open short share links (th.shp.ee, s.lazada.co.th, vt.tiktok.com) and trim long links
+    (Thai product names, tracking) down to the plain product link."""
+    from .affiliate import clean_product_url, is_short_link, resolve_link
+
+    errors = {}
+    for i, p in enumerate(form["pieces"]):
+        url = p["url"]
+        if url and not url.lower().startswith(("http://", "https://")):
+            url = "https://" + url
+        if url and is_short_link(url):
+            full, err = resolve_link(url)
+            if full:
+                p["url"] = full
+            else:
+                errors[f"piece{i}"] = err
+                continue
+        elif url:
+            p["url"] = url
+        clean = clean_product_url(p["url"]) if p["url"] else None
+        if clean:
+            p["url"] = clean
+        elif len(p["url"]) > 500:
+            errors[f"piece{i}"] = "This link is too long. Open the item in the shop and copy its address again."
+    return errors
+
+
 def handle(look=None):
     form = read_form()
+    short_errors = resolve_pieces(form)
     posting = request.form.get("action") != "draft"
     files = [f for f in request.files.getlist("photos") if f and f.filename]
     existing = look["photos"] if look else []
@@ -175,6 +203,7 @@ def handle(look=None):
         except ValueError as e:
             errors["photos"] = str(e)
     errors.update(validate(form, posting, len(kept) + len(new_photos)))
+    errors.update(short_errors)
     if errors:
         if new_photos:
             session["pending_photos"] = (pending + new_photos)[-12:]
@@ -224,20 +253,34 @@ def policy_accept():
 @login_required
 def lookup_price():
     """Post form: fill the price (and name) when a member pastes a Lazada link."""
-    from .affiliate import lazada_product_id, lazada_product_info, lazada_ready
+    from .affiliate import (clean_product_url, is_short_link, lazada_product_id, lazada_product_info, lazada_ready,
+                            resolve_link)
 
-    url = ((request.get_json(silent=True) or {}).get("url") or "").strip()[:500]
-    if detect_platform(url) != "Lazada":
+    url = ((request.get_json(silent=True) or {}).get("url") or "").strip()[:3000]
+    if url and not url.lower().startswith(("http://", "https://")):
+        url = "https://" + url
+    platform = detect_platform(url)
+    if not platform:
         return {"ok": False, "reason": "not_supported"}
+    resolved = None
+    if is_short_link(url):
+        full, err = resolve_link(url)
+        if not full:
+            return {"ok": False, "reason": "short_link", "message": err, "platform": platform}
+        resolved = url = full
+    clean = clean_product_url(url)
+    if clean and clean != url:
+        resolved = url = clean
+    out = {"platform": platform, "url": resolved}
+    if platform != "Lazada":
+        return {"ok": False, "reason": "no_price", **out}
     if not lazada_ready():
-        return {"ok": False, "reason": "not_set_up"}
+        return {"ok": False, "reason": "not_set_up", **out}
     pid = lazada_product_id(url)
-    if not pid:
-        return {"ok": False, "reason": "no_product_id"}
-    info, err = lazada_product_info(pid)
+    info, err = lazada_product_info(pid) if pid else (None, "no product id")
     if not info:
-        return {"ok": False, "reason": "not_found", "message": err}
-    return {"ok": True, "platform": "Lazada", **info}
+        return {"ok": False, "reason": "not_found", "message": err, **out}
+    return {"ok": True, **out, **info}
 
 
 @bp.route("/post", methods=["GET", "POST"])

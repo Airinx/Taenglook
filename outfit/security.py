@@ -104,8 +104,8 @@ def check_csrf():
 
 # ---------------------------------------------------------------- shop links
 PLATFORMS = {
-    "Shopee": ("shopee.co.th", "shope.ee", "s.shopee.co.th", "shopee.com"),
-    "TikTok Shop": ("tiktok.com", "vt.tiktok.com", "shop.tiktok.com"),
+    "Shopee": ("shopee.co.th", "shope.ee", "shp.ee", "s.shopee.co.th", "shopee.com"),
+    "TikTok Shop": ("tiktok.com", "vt.tiktok.com", "vm.tiktok.com", "shop.tiktok.com"),
     "Lazada": ("lazada.co.th", "s.lazada.co.th", "lazada.com"),
     "IG shop": ("instagram.com",),
 }

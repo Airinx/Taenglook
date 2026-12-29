@@ -158,11 +158,18 @@
 
   // ---------- post form: pieces, platform detection, total ----------
   const PLATFORMS = [
-    ["Shopee", ["shopee.co.th", "shope.ee", "shopee.com"]],
+    ["Shopee", ["shopee.co.th", "shope.ee", "shp.ee", "shopee.com"]],
     ["TikTok Shop", ["tiktok.com"]],
     ["Lazada", ["lazada.co.th", "lazada.com"]],
     ["IG shop", ["instagram.com"]],
   ];
+  const SHORT = ["s.shopee.co.th", "shope.ee", "shp.ee", "s.lazada.co.th", "c.lazada.co.th", "vt.tiktok.com", "vm.tiktok.com"];
+  function isShort(url) {
+    try {
+      const h = new URL(url.trim().match(/^https?:\/\//) ? url.trim() : "https://" + url.trim()).hostname.toLowerCase();
+      return SHORT.some((d) => h === d || h.endsWith("." + d));
+    } catch (_) { return false; }
+  }
   function detect(url) {
     try {
       const u = new URL(url.trim().match(/^https?:\/\//) ? url.trim() : "https://" + url.trim());
@@ -201,27 +208,42 @@
     const lookup = async (urlInput) => {
       const piece = urlInput.closest("[data-piece]");
       const url = urlInput.value.trim();
-      if (!piece || detect(url) !== "Lazada" || lookups.get(urlInput) === url) return;
+      const shop = detect(url);
+      if (!piece || !shop || shop === "IG shop" || lookups.get(urlInput) === url) return;
       lookups.set(urlInput, url);
       const out = piece.querySelector("[data-detected]");
       const say = (msg) => { out.dataset.forUrl = url; out.dataset.msg = msg; out.textContent = msg; };
       const priceEl = piece.querySelector("[data-price]");
       const nameEl = piece.querySelector('input[name="item_name"]');
-      say("✓ Lazada detected · getting the price…");
+      say(isShort(url) ? `✓ ${shop} short link · opening it…` : shop === "Lazada" ? "✓ Lazada detected · getting the price…" : `✓ ${shop} detected`);
       try {
         const r = await fetch("/api/lookup-price", {
           method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ url }),
         });
         const d = await r.json();
         if (urlInput.value.trim() !== url) return;  // link changed while we waited
+        if (d.reason === "short_link") {
+          out.classList.add("bad");
+          say(d.message || "We couldn't open this short link. Copy the item's full address instead.");
+          return;
+        }
+        if (d.url && d.url !== url) {  // short link opened: show the full product link
+          urlInput.value = d.url;
+          lookups.set(urlInput, d.url);
+          out.dataset.forUrl = d.url;
+        }
+        const now = urlInput.value.trim();
+        const sayNow = (msg) => { out.dataset.forUrl = now; out.dataset.msg = msg; out.textContent = msg; };
         if (!d.ok || !d.price) {
-          say("✓ Lazada detected · couldn't get the price, please type it");
+          sayNow(shop === "Lazada" ? "✓ Lazada link · couldn't get the price, please type it"
+            : `✓ ${shop} detected · add the name and price from the shop page`);
+          refresh();
           return;
         }
         const typed = priceEl.value.trim() && priceEl.dataset.auto !== "1";
         if (!typed) { priceEl.value = d.price; priceEl.dataset.auto = "1"; }
         if (!nameEl.value.trim() && d.name) { nameEl.value = d.name.slice(0, 80); nameEl.dataset.auto = "1"; }
-        say(typed && parseInt(priceEl.value.replace(/[^\d]/g, ""), 10) !== d.price
+        sayNow(typed && parseInt(priceEl.value.replace(/[^\d]/g, ""), 10) !== d.price
           ? `✓ Lazada price is ฿${d.price.toLocaleString("en-US")} · you typed a different price`
           : `✓ Price from Lazada: ฿${d.price.toLocaleString("en-US")}${d.out_of_stock ? " · out of stock" : ""} · change it if it's different`);
         refresh();

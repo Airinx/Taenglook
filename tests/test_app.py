@@ -290,15 +290,49 @@ def test_lazada_signature_matches_lazop_rule():
     assert lazada_sign("secret", "/marketing/getlink", params) == expected
 
 
-def test_poster_cannot_paste_short_affiliate_links(app, client):
+def test_short_link_that_cannot_be_opened_is_refused(app, client, monkeypatch):
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate, "_follow", lambda url: None)  # e.g. link expired
     login(client)
     token = csrf(client, "/post")
     r = client.post("/post", data={
         "csrf_token": token, "title": "Short", "occasion": "Date", "style": "Minimal", "sizes": "M",
         "item_id": "", "item_name": "Shirt", "item_url": "https://s.shopee.co.th/abc123", "item_price": "250",
         "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
-    assert r.status_code == 400 and "full product link" in r.get_data(as_text=True)
+    assert r.status_code == 400 and "couldn" in r.get_data(as_text=True)
 
+
+def test_phone_share_links_are_opened_into_plain_product_links(app, client, monkeypatch):
+    from outfit import affiliate
+    targets = {
+        "https://th.shp.ee/JDaJvTZk": "https://shopee.co.th/product/1407243387/27323674597?d_id=5c870&uls_trackid=57g4&utm_content=42tu",
+        "https://vt.tiktok.com/ZSabc/": "https://shop.tiktok.com/view/product/1729?utm_source=share&u_code=xyz",
+    }
+    monkeypatch.setattr(affiliate, "_follow", lambda url: targets.get(url))
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={
+        "csrf_token": token, "title": "From my phone", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "item_id": ["", ""], "item_name": ["Top", "Bag"], "item_url": ["th.shp.ee/JDaJvTZk", "https://vt.tiktok.com/ZSabc/"],
+        "item_price": ["200", "300"], "item_size": ["M", ""], "item_fit": ["", ""], "confirm": "1", "action": "draft"})
+    assert r.status_code == 302
+    urls = {row["name"]: row["url"] for row in db(app).execute("SELECT name, url FROM items WHERE name IN ('Top', 'Bag')").fetchall()}
+    assert urls["Top"] == "https://shopee.co.th/product/1407243387/27323674597"  # tracking removed
+    assert urls["Bag"] == "https://shop.tiktok.com/view/product/1729"
+
+
+def test_lazada_short_link_resolved_through_api(app, monkeypatch):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+
+    class FakeResp:
+        def json(self):
+            return {"code": "0", "result": {"data": {"urlBatchGetLinkInfoList": [{"productId": "5133454218"}]}}}
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", lambda url, data, timeout: FakeResp())
+    with app.test_request_context():
+        full, err = affiliate.resolve_link("https://s.lazada.co.th/s.0JxqWB?t=p-i5bPRwg-sNf5guY")
+    assert full == "https://www.lazada.co.th/products/pdp-i5133454218.html" and err is None
 
 def test_admin_pastes_shopee_affiliate_link_and_shop_button_uses_it(app):
     client = admin_client(app)
@@ -558,7 +592,7 @@ def test_price_lookup_fills_from_lazada_feed(app, monkeypatch):
     assert sent["productIds"] == "[5133454218]" and sent["offerType"] == "1"
     # other shops are not looked up
     r = client.post("/api/lookup-price", json={"url": "https://shopee.co.th/product/1/2"}, headers={"X-CSRF-Token": token})
-    assert r.get_json() == {"ok": False, "reason": "not_supported"}
+    assert r.get_json()["ok"] is False and r.get_json()["reason"] == "no_price"
 
 
 def test_price_lookup_needs_login(client):
@@ -566,6 +600,20 @@ def test_price_lookup_needs_login(client):
     r = client.post("/api/lookup-price", json={"url": "https://www.lazada.co.th/products/pdp-i1-s2.html"},
                     headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert r.status_code == 401
+
+
+
+def test_long_thai_shopee_link_is_trimmed_not_cut(app, client):
+    """Shopee links carry the Thai product name; percent-encoded they pass 500 characters."""
+    long_url = ("https://shopee.co.th/" + "%E0%B9%80%E0%B8%AA%E0%B8%B7%E0%B9%89%E0%B8%AD-" * 20 +
+                "KPA096--i.1116648358.25092367898?extraParams=%7B%22display_model_id%22%3A215855604654%7D&image_ids=th-111")
+    assert len(long_url) > 500
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, title="Long link", item_url=long_url, action="draft")})
+    assert r.status_code == 302
+    url = db(app).execute("SELECT url FROM items WHERE look_id = (SELECT MAX(id) FROM looks)").fetchone()[0]
+    assert url == "https://shopee.co.th/product/1116648358/25092367898"
 
 
 if __name__ == "__main__":
