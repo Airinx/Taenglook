@@ -32,14 +32,7 @@ flask --app outfit run --debug       # http://127.0.0.1:5000
 pytest -q                            # run the tests
 ```
 
-Demo accounts (change with `SEED_ADMIN_PASSWORD` / `SEED_MEMBER_PASSWORD`):
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | admin@outfitideas.test | Admin1234 |
-| Member | mint@outfitideas.test (also kaew@, pp@, namwan@, tonkla@) | Member1234 |
-
-The admin is sent to **Security** at first log-in and must scan the QR code with Google Authenticator before admin pages open. Start over with `flask --app outfit seed --reset`.
+The seed creates an admin and a few member accounts for local testing. Set their passwords with `SEED_ADMIN_PASSWORD` and `SEED_MEMBER_PASSWORD` in your `.env` before seeding. Start over with `flask --app outfit seed --reset`.
 
 ## GitHub Pages preview
 
