@@ -111,14 +111,6 @@
     setTimeout(() => (btn.lastChild.textContent = "Share"), 2000);
   }));
 
-  // ---------- shop all links ----------
-  document.querySelectorAll("[data-shop-all]").forEach((btn) => btn.addEventListener("click", () => {
-    const links = [...document.querySelectorAll("[data-shop-link]")];
-    let blocked = false;
-    links.forEach((a) => { if (!window.open(a.href, "_blank", "noopener")) blocked = true; });
-    if (blocked) alert("Your browser opened only some tabs. Tap Shop next to each piece to open the rest.");
-  }));
-
   // ---------- saved: pick looks to compare ----------
   document.querySelectorAll("[data-compare-pick]").forEach((form) => {
     const btn = form.querySelector("[data-compare-btn]");

@@ -86,10 +86,6 @@
         {% endfor %}
         <div class="total-row"><span>Total · {{ look.pieces }} pieces</span><span class="price">{{ look.total | baht }}</span></div>
       </div>
-      <div class="buybar">
-        <div class="mobile-only"><div class="caption">Total · {{ look.pieces }} pieces</div><div class="price" style="font-size:22px">{{ look.total | baht }}</div></div>
-        <button class="btn btn-primary btn-lg" type="button" data-shop-all style="flex:1">{{ icon('external-link') }}Shop all {{ look.pieces }} links</button>
-      </div>
       <p class="caption trust-note">Links open in {{ look.platform_list | join(' and ') }}. Verified links were checked by our team. We may earn a commission when you buy, at no extra cost to you.</p>
     </div>
   </div>
