@@ -101,10 +101,19 @@ def create_app(test_config=None):
     finally:
         conn.close()
 
+    using_pg = db.is_postgres(app.config["DATABASE_URL"])
+    app.logger.info("Database: %s", "PostgreSQL" if using_pg else f"SQLite ({app.config['DATABASE']})")
+
     @app.get("/healthz")
     def healthz():
-        db.query("SELECT 1")
-        return {"status": "ok"}
+        if using_pg:
+            row = db.query("SELECT current_database() AS name, version() AS version", one=True)
+            info = {"database": "postgresql", "name": row["name"], "version": row["version"].split(" on ")[0]}
+        else:
+            db.query("SELECT 1")
+            info = {"database": "sqlite"}
+        info["looks"] = db.query("SELECT COUNT(*) AS n FROM looks", one=True)["n"]
+        return {"status": "ok", **info}
 
     from .auth import bp as auth_bp, init_oauth
     from .main import bp as main_bp
