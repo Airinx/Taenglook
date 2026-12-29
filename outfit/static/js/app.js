@@ -187,11 +187,58 @@
         if (!url.value.trim()) { out.textContent = ""; return; }
         const name = detect(url.value);
         out.classList.toggle("bad", !name);
-        out.textContent = name ? `✓ ${name} detected · add the name and price from the shop page` : "This link doesn't open a shop item.";
+        if (out.dataset.forUrl === url.value.trim() && out.dataset.msg) { out.textContent = out.dataset.msg; return; }
+        out.textContent = name === "Lazada" ? "✓ Lazada detected"
+          : name ? `✓ ${name} detected · add the name and price from the shop page` : "This link doesn't open a shop item.";
       });
       totalEl.textContent = `${fmt(total)} · ${count} pcs`;
     };
     form.addEventListener("input", refresh);
+
+    // Lazada: fill the price (and name) from the link. The member can still change them.
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const lookups = new WeakMap();
+    const lookup = async (urlInput) => {
+      const piece = urlInput.closest("[data-piece]");
+      const url = urlInput.value.trim();
+      if (!piece || detect(url) !== "Lazada" || lookups.get(urlInput) === url) return;
+      lookups.set(urlInput, url);
+      const out = piece.querySelector("[data-detected]");
+      const say = (msg) => { out.dataset.forUrl = url; out.dataset.msg = msg; out.textContent = msg; };
+      const priceEl = piece.querySelector("[data-price]");
+      const nameEl = piece.querySelector('input[name="item_name"]');
+      say("✓ Lazada detected · getting the price…");
+      try {
+        const r = await fetch("/api/lookup-price", {
+          method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ url }),
+        });
+        const d = await r.json();
+        if (urlInput.value.trim() !== url) return;  // link changed while we waited
+        if (!d.ok || !d.price) {
+          say("✓ Lazada detected · couldn't get the price, please type it");
+          return;
+        }
+        const typed = priceEl.value.trim() && priceEl.dataset.auto !== "1";
+        if (!typed) { priceEl.value = d.price; priceEl.dataset.auto = "1"; }
+        if (!nameEl.value.trim() && d.name) { nameEl.value = d.name.slice(0, 80); nameEl.dataset.auto = "1"; }
+        say(typed && parseInt(priceEl.value.replace(/[^\d]/g, ""), 10) !== d.price
+          ? `✓ Lazada price is ฿${d.price.toLocaleString("en-US")} · you typed a different price`
+          : `✓ Price from Lazada: ฿${d.price.toLocaleString("en-US")}${d.out_of_stock ? " · out of stock" : ""} · change it if it's different`);
+        refresh();
+      } catch (_) {
+        say("✓ Lazada detected · couldn't get the price, please type it");
+      }
+    };
+    let timer;
+    list.addEventListener("input", (e) => {
+      if (e.target.matches("[data-price]")) e.target.dataset.auto = "";  // member's own price wins
+      if (!e.target.matches("[data-url]")) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => lookup(e.target), 600);
+    });
+    list.addEventListener("paste", (e) => {
+      if (e.target.matches("[data-url]")) setTimeout(() => lookup(e.target), 50);
+    });
     form.querySelector("[data-add-piece]")?.addEventListener("click", () => {
       if (list.querySelectorAll("[data-piece]").length >= 8) return alert("Up to 8 pieces per look.");
       list.appendChild(tpl.content.cloneNode(true));

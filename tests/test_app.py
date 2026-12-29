@@ -523,5 +523,50 @@ def test_lazada_real_camelcase_reply_is_understood(app, monkeypatch):
     assert link == "https://s.lazada.co.th/s.0JFLk0?t=p-abc" and err is None
 
 
+
+def test_lazada_product_id_from_links():
+    from outfit.affiliate import lazada_product_id
+    assert lazada_product_id("https://www.lazada.co.th/products/pdp-i5133454218-s21678241506.html?c=&x=1") == "5133454218"
+    assert lazada_product_id("https://www.lazada.co.th/products/some-shirt-i123456789-s987.html") == "123456789"
+    assert lazada_product_id("https://shopee.co.th/product/1/2") is None
+    assert lazada_product_id("https://evil.example/products/pdp-i5133454218-s1.html") is None
+
+
+def test_price_lookup_fills_from_lazada_feed(app, monkeypatch):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    sent = {}
+
+    class FakeResp:
+        def json(self):
+            return {"code": "0", "result": {"success": True, "data": [{
+                "productId": 5133454218, "productName": "เสื้อยืด Chaewon", "discountPrice": 169.0, "currency": "฿",
+                "outOfStock": False, "pictures": ["https://img.example/a.jpg"]}]}}
+
+    def fake_post(url, data, timeout):
+        sent.update(data)
+        return FakeResp()
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", fake_post)
+    client = app.test_client()
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/api/lookup-price", json={"url": "https://www.lazada.co.th/products/pdp-i5133454218-s21678241506.html"},
+                    headers={"X-CSRF-Token": token})
+    body = r.get_json()
+    assert body["ok"] and body["price"] == 169 and body["name"] == "เสื้อยืด Chaewon"
+    assert sent["productIds"] == "[5133454218]" and sent["offerType"] == "1"
+    # other shops are not looked up
+    r = client.post("/api/lookup-price", json={"url": "https://shopee.co.th/product/1/2"}, headers={"X-CSRF-Token": token})
+    assert r.get_json() == {"ok": False, "reason": "not_supported"}
+
+
+def test_price_lookup_needs_login(client):
+    token = csrf(client, "/login")
+    r = client.post("/api/lookup-price", json={"url": "https://www.lazada.co.th/products/pdp-i1-s2.html"},
+                    headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert r.status_code == 401
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

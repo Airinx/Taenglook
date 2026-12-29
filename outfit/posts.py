@@ -220,6 +220,26 @@ def policy_accept():
     return redirect(safe_next(request.form.get("next")) or url_for("posts.new"))
 
 
+@bp.route("/api/lookup-price", methods=["POST"])
+@login_required
+def lookup_price():
+    """Post form: fill the price (and name) when a member pastes a Lazada link."""
+    from .affiliate import lazada_product_id, lazada_product_info, lazada_ready
+
+    url = ((request.get_json(silent=True) or {}).get("url") or "").strip()[:500]
+    if detect_platform(url) != "Lazada":
+        return {"ok": False, "reason": "not_supported"}
+    if not lazada_ready():
+        return {"ok": False, "reason": "not_set_up"}
+    pid = lazada_product_id(url)
+    if not pid:
+        return {"ok": False, "reason": "no_product_id"}
+    info, err = lazada_product_info(pid)
+    if not info:
+        return {"ok": False, "reason": "not_found", "message": err}
+    return {"ok": True, "platform": "Lazada", **info}
+
+
 @bp.route("/post", methods=["GET", "POST"])
 @login_required
 def new():

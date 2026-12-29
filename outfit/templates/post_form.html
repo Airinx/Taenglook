@@ -61,7 +61,7 @@
         </fieldset>
 
         <h5 style="margin:24px 0 4px">Pieces</h5>
-        <p class="caption">Every piece needs a shop link from Shopee, TikTok Shop, Lazada or an IG shop.</p>
+        <p class="caption">Every piece needs a shop link from Shopee, TikTok Shop, Lazada or an IG shop. For Lazada links we fill in the price for you; change it if it's different.</p>
         {% if errors.pieces %}<span class="error-text" style="color:var(--danger);display:block;margin-bottom:8px">{{ errors.pieces }}</span>{% endif %}
         <div data-pieces>
           {% for p in form.pieces %}
@@ -71,7 +71,7 @@
               <div class="piece-head"><span class="strong" data-piece-label>Piece {{ loop.index }}</span>
                 <button class="btn btn-quiet btn-sm" type="button" data-remove-piece>{{ icon('trash') }}Remove</button></div>
               <label class="field"><span class="label-text">Shop link</span>
-                <input class="input" type="url" name="item_url" value="{{ p.url }}" placeholder="s.shopee.co.th/…" data-url inputmode="url">
+                <input class="input" type="url" name="item_url" value="{{ p.url }}" placeholder="Paste the product link from the shop" data-url inputmode="url">
                 <span class="detected" data-detected aria-live="polite"></span></label>
               <label class="field"><span class="label-text">Name</span>
                 <input class="input" name="item_name" value="{{ p.name }}" maxlength="80" placeholder="e.g. Satin slip dress, beige"></label>
@@ -118,7 +118,7 @@
     <div class="piece-head"><span class="strong" data-piece-label>Piece</span>
       <button class="btn btn-quiet btn-sm" type="button" data-remove-piece>Remove</button></div>
     <label class="field"><span class="label-text">Shop link</span>
-      <input class="input" type="url" name="item_url" placeholder="s.shopee.co.th/…" data-url inputmode="url">
+      <input class="input" type="url" name="item_url" placeholder="Paste the product link from the shop" data-url inputmode="url">
       <span class="detected" data-detected aria-live="polite"></span></label>
     <label class="field"><span class="label-text">Name</span>
       <input class="input" name="item_name" maxlength="80" placeholder="e.g. Pearl hair clip set"></label>

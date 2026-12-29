@@ -119,6 +119,47 @@ def _pick(d, *keys):
     return None
 
 
+def lazada_product_id(url):
+    """Item id from a Lazada product link: .../products/pdp-i5133454218-s21678241506.html"""
+    if not host_matches(url or "", ("lazada.co.th",)):
+        return None
+    m = re.search(r"-i(\d{5,})(?:-s\d+)?(?:\.html)?", urlparse(url.strip()).path)
+    return m.group(1) if m else None
+
+
+def lazada_product_info(product_id):
+    """Name, price and photo from Lazada's product feed. Returns (info, error). Never raises."""
+    cfg = current_app.config
+    api = "/marketing/product/feed"
+    params = {
+        "app_key": cfg["LAZADA_APP_KEY"], "timestamp": str(int(time.time() * 1000)), "sign_method": "sha256",
+        "userToken": cfg["LAZADA_USER_TOKEN"], "offerType": "1", "productIds": f"[{product_id}]",
+        "page": "1", "limit": "1",
+    }
+    params["sign"] = lazada_sign(cfg["LAZADA_APP_SECRET"], api, params)
+    try:
+        body = requests.post(cfg["LAZADA_API_URL"].rstrip("/") + api, data=params, timeout=8).json()
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("Lazada product feed failed: %s", exc)
+        return None, "Couldn't reach Lazada."
+    if str(body.get("code")) != "0":
+        return None, f"Lazada said: {body.get('message') or body.get('code')}"
+    for p in _as_list((body.get("result") or {}).get("data")):
+        if str(p.get("productId")) != str(product_id):
+            continue
+        price = p.get("discountPrice") or p.get("price")
+        try:
+            price = int(round(float(price)))
+        except (TypeError, ValueError):
+            price = None
+        if price is not None and not 1 <= price <= 100000:
+            price = None  # Lazada uses 9999999999 for "no price"
+        pics = _as_list(p.get("pictures"))
+        return {"name": (p.get("productName") or "")[:200], "price": price,
+                "picture": pics[0] if pics else None, "out_of_stock": bool(p.get("outOfStock"))}, None
+    return None, "Lazada doesn't list this product for affiliates."
+
+
 def convert_lazada_items(items):
     """items: rows with id, url, look_id, username. Returns (converted, failed)."""
     if not lazada_ready():
