@@ -742,5 +742,62 @@ def test_admin_reject_needs_a_reason_and_tells_the_poster(app):
     assert row["link_status"] == "unchecked" and row["reject_reason"] == ""
 
 
+
+def _fake_lazada(monkeypatch, app):
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+
+    class FakeResp:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            if "productIds" in self.data:
+                return {"code": "0", "result": {"data": []}}
+            return {"code": "0", "result": {"data": {"urlBatchGetLinkInfoList": [{"regularPromotionLink": "https://s.lazada.co.th/s.OK1"}]}}}
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", lambda url, data, timeout: FakeResp(data))
+
+
+def test_all_lazada_post_goes_live_at_once(app, client, monkeypatch):
+    _fake_lazada(monkeypatch, app)
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, title="Only Lazada", item_url="https://www.lazada.co.th/products/pdp-i123456-s1.html"),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    look_id = int(r.headers["Location"].rsplit("/", 1)[1])
+    assert db(app).execute("SELECT approval FROM looks WHERE id = ?", (look_id,)).fetchone()[0] == "approved"
+    assert f'href="/looks/{look_id}"' in app.test_client().get("/?sort=new").get_data(as_text=True)
+
+
+def test_shopee_post_waits_for_admin_then_goes_live(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, title="Has Shopee"), "photos": (tiny_jpeg(), "a.jpg")},
+                    content_type="multipart/form-data")
+    look_id = int(r.headers["Location"].rsplit("/", 1)[1])
+    assert db(app).execute("SELECT approval FROM looks WHERE id = ?", (look_id,)).fetchone()[0] == "pending"
+    guest = app.test_client()
+    assert f'href="/looks/{look_id}"' not in guest.get("/?sort=new").get_data(as_text=True)
+    assert guest.get(f"/looks/{look_id}").status_code == 404           # not public yet
+    assert "Waiting for an admin" in client.get(f"/looks/{look_id}").get_data(as_text=True)  # poster sees it
+    admin = admin_client(app)
+    assert "Has Shopee" in admin.get("/admin/approvals").get_data(as_text=True)
+    t = csrf(admin, "/admin/approvals")
+    admin.post(f"/admin/looks/{look_id}/approval", data={"csrf_token": t, "action": "reject", "reason": ""})
+    assert db(app).execute("SELECT approval FROM looks WHERE id = ?", (look_id,)).fetchone()[0] == "pending"  # reason required
+    admin.post(f"/admin/looks/{look_id}/approval", data={"csrf_token": t, "action": "reject", "reason": "Photo is blurry"})
+    assert "Photo is blurry" in client.get("/me/posts").get_data(as_text=True)
+    admin.post(f"/admin/looks/{look_id}/approval", data={"csrf_token": t, "action": "approve"})
+    assert f'href="/looks/{look_id}"' in guest.get("/?sort=new").get_data(as_text=True)
+    assert "approved" in client.get("/me/notifications").get_data(as_text=True)
+
+
+def test_no_more_link_verification_on_public_pages(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "Only verified links" not in page and ">Verified<" not in page
+    assert "Not checked yet" not in client.get("/looks/1").get_data(as_text=True)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

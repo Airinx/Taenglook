@@ -230,6 +230,21 @@ TH = {
         "ยังไม่ได้ตั้งค่า Lazada API: ใส่ LAZADA_APP_KEY, LAZADA_APP_SECRET และ LAZADA_USER_TOKEN แล้วรีสตาร์ท",
     "Link marked verified.": "อนุมัติลิงก์แล้ว", "Link marked rejected. The poster was told why.": "ไม่อนุมัติลิงก์แล้ว แจ้งเหตุผลให้คนโพสต์แล้ว",
     "Link marked broken.": "ทำเครื่องหมายว่าลิงก์เสียแล้ว", "Link marked unchecked.": "รีเซ็ตเป็นยังไม่ได้ตรวจแล้ว",
+    # ---- approvals
+    "Waiting for approval": "รออนุมัติ", "Not approved": "ไม่ผ่านการอนุมัติ", "Approved": "อนุมัติแล้ว", "Approve": "อนุมัติ",
+    "Don't approve": "ไม่อนุมัติ", "Don't approve and tell the poster": "ไม่อนุมัติและแจ้งคนโพสต์", "Approval": "การอนุมัติ",
+    "Posts": "โพสต์", "Platform": "ร้าน", "Affiliate": "Affiliate", "Didn't convert": "แปลงไม่สำเร็จ",
+    "Convert on Affiliate links": "ไปแปลงที่หน้าลิงก์ Affiliate", "No affiliate program": "ไม่มีระบบ affiliate",
+    "Nothing waiting": "ไม่มีโพสต์ที่รออยู่", "Every post is approved.": "ทุกโพสต์อนุมัติแล้ว", "Nothing waiting.": "ไม่มีโพสต์ที่รออยู่",
+    "Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, IG, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through":
+        "โพสต์ที่มีลิงก์ซึ่งแปลงเป็นลิงก์ affiliate ของเว็บอัตโนมัติไม่ได้ (Shopee, TikTok Shop, IG หรือลิงก์ Lazada ที่แปลงไม่สำเร็จ) จะรออยู่ที่นี่ ส่วนโพสต์ที่ทุกลิงก์แปลงได้เองจะขึ้นทันที ปัญหาของโพสต์ที่ขึ้นแล้วจะมาทาง",
+    "Waiting for an admin to approve this look. Only you and the admins can see it until then.":
+        "ลุคนี้รอแอดมินอนุมัติอยู่ ตอนนี้มีแค่คุณกับแอดมินที่เห็น",
+    "Not approved yet.": "ยังไม่ผ่านการอนุมัติ", "Not approved yet:": "ยังไม่ผ่านการอนุมัติ:", "Edit the look": "แก้ไขลุค",
+    "and post it again.": "แล้วโพสต์ใหม่อีกครั้ง", "Fix it below and post again.": "แก้ด้านล่างแล้วโพสต์ใหม่", "Admin:": "แอดมิน:",
+    "Thanks! An admin will check this look's links before it shows on Discover. We'll tell you under the bell.":
+        "ขอบคุณ! แอดมินจะเช็กลิงก์ของลุคนี้ก่อนขึ้นหน้าค้นหาลุค ผลจะแจ้งที่กระดิ่ง",
+    "Your look is live.": "ลุคของคุณขึ้นแล้ว!",
     # ---- flash messages
     "Your session expired. Please log in again.": "เซสชันหมดอายุ เข้าสู่ระบบใหม่อีกครั้งนะ",
     "Too many wrong passwords. Try again in a few minutes.": "ใส่รหัสผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
@@ -257,6 +272,18 @@ TH = {
 
 # (regex, function(match, tr) -> Thai). Checked in order when there's no exact match.
 PATTERNS = [
+    (r"^Your look “(.+)” was approved and is now on Discover\.$", lambda m, tr: f"ลุค “{m[1]}” อนุมัติแล้ว ขึ้นหน้าค้นหาลุคแล้ว"),
+    (r"^Your look “(.+)” wasn't approved yet\.$", lambda m, tr: f"ลุค “{m[1]}” ยังไม่ผ่านการอนุมัติ"),
+    (r"^“(.+)” is approved and live\.$", lambda m, tr: f"อนุมัติ “{m[1]}” แล้ว ขึ้นเว็บแล้ว"),
+    (r"^“(.+)” was sent back to the poster with your reason\.$", lambda m, tr: f"ส่ง “{m[1]}” กลับไปให้คนโพสต์พร้อมเหตุผลแล้ว"),
+    (r"^Waiting for approval (\d+)$", lambda m, tr: f"รออนุมัติ {m[1]}"),
+    (r"^Waiting for approval · (\d+)$", lambda m, tr: f"รออนุมัติ · {m[1]}"),
+    (r"^(\d+) Shopee links? still need converting\..*$", lambda m, tr: f"ยังมีลิงก์ Shopee {m[1]} ลิงก์ที่ยังไม่ได้แปลง อนุมัติก่อนแล้วค่อยแปลงทีหลังได้ แต่ปุ่มซื้อของชิ้นนั้นจะใช้ลิงก์ปกติไปก่อน"),
+    (r"^Links open in (.+)\. We may earn a commission when you buy, at no extra cost to you\. Something wrong with a link\? Tap Report\.$",
+     lambda m, tr: f"ลิงก์จะเปิดใน {m[1].replace(' and ', ' และ ')} เว็บอาจได้ค่าคอมเมื่อคุณซื้อ โดยคุณไม่ต้องจ่ายเพิ่ม ถ้าลิงก์มีปัญหา กดรายงานได้เลย"),
+    (r"^@(\S+) · (.+) · (฿[\d,]+) · (\d+) (minute|hour|day|week|month|year)s? ago$",
+     lambda m, tr: f"@{m[1]} · {tr(m[2])} · {m[3]} · {m[4]} {dict(minute='นาที', hour='ชั่วโมง', day='วัน', week='สัปดาห์', month='เดือน', year='ปี')[m[5]]}ที่แล้ว"),
+    (r"^@(\S+) · (.+) · (฿[\d,]+) · just now$", lambda m, tr: f"@{m[1]} · {tr(m[2])} · {m[3]} · เมื่อสักครู่"),
     (r"^@(\S+) · (\d+) pieces?(.*)$", lambda m, tr: f"@{m[1]} · {m[2]} ชิ้น" + (f" · {tr(m[3].strip(' ·'))}" if m[3].strip(" ·") else "")),
     (r"^in (.+) · (฿[\d,]+)$", lambda m, tr: f"ในลุค {m[1]} · {m[2]}"),
     (r"^Site (\d+)% · posters (\d+)%$", lambda m, tr: f"เว็บ {m[1]}% · คนโพสต์ {m[2]}%"),

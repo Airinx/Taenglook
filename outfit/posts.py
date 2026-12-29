@@ -124,11 +124,13 @@ def store(form, look_id, status, new_photos):
         old_items = {str(r["id"]): dict(r) for r in db.execute("SELECT * FROM items WHERE look_id = ?", (look_id,))}
 
     kept_ids = set()
+    form["_links_changed"] = False
     for pos, p in enumerate(form["pieces"]):
         old = old_items.get(p["id"])
         if old:
-            # A changed link has to be checked again by an admin.
             same = old["url"] == p["url"]
+            if not same:
+                form["_links_changed"] = True
             link_status = old["link_status"] if same else "unchecked"
             db.execute(
                 "UPDATE items SET name=?, platform=?, url=?, price=?, size=?, fit_note=?, link_status=?, position=?, "
@@ -139,6 +141,7 @@ def store(form, look_id, status, new_photos):
             )
             kept_ids.add(p["id"])
         else:
+            form["_links_changed"] = True
             db.execute(
                 "INSERT INTO items (look_id, name, platform, url, price, size, fit_note, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (look_id, p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], pos),
@@ -230,7 +233,35 @@ def handle(look=None):
     form["keep_photos"] = kept
     look_id = store(form, look["id"] if look else None, status, new_photos)
     convert_look(look_id)  # Lazada: automatic. Shopee waits for an admin.
+    if status == "live":
+        form["_approval"] = decide_approval(look_id, look["approval"] if look else None, form["_links_changed"])
     return look_id, form, {}
+
+
+def decide_approval(look_id, previous, links_changed):
+    """Live straight away when every link became our affiliate link automatically (Lazada).
+    Any other link (Shopee, TikTok Shop, IG, or a Lazada link that didn't convert) waits for an admin."""
+    db = get_db()
+    manual = db.execute(
+        """SELECT COUNT(*) AS n FROM items WHERE look_id = ?
+           AND NOT (platform = 'Lazada' AND affiliate_url IS NOT NULL AND affiliate_url <> '')""", (look_id,)).fetchone()["n"]
+    if not manual:
+        approval = "approved"
+    elif previous == "approved" and not links_changed:
+        approval = "approved"  # already approved; only the text or photos changed
+    else:
+        approval = "pending"
+    db.execute("UPDATE looks SET approval = ?, approval_reason = CASE WHEN ? = 'pending' THEN '' ELSE approval_reason END WHERE id = ?",
+               (approval, approval, look_id))
+    db.commit()
+    return approval
+
+
+def flash_posted(approval, edited=False):
+    if approval == "pending":
+        flash("Thanks! An admin will check this look's links before it shows on Discover. We'll tell you under the bell.", "info")
+    else:
+        flash("Look updated." if edited else "Your look is live.", "success")
 
 
 def blank_form():
@@ -308,7 +339,7 @@ def new():
             if request.form.get("action") == "draft":
                 flash("Draft saved. Only you can see it.", "success")
                 return redirect(url_for("account.my_posts"))
-            flash("Your look is live. Links show “Not checked yet” until an admin verifies them.", "success")
+            flash_posted(form.get("_approval"))
             return redirect(url_for("main.look", look_id=look_id))
         return render_template("post_form.html", form=form, errors=errors, look=None,
                                occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
@@ -332,7 +363,10 @@ def edit(look_id):
     if request.method == "POST":
         saved_id, form, errors = handle(look)
         if saved_id:
-            flash("Look updated.", "success")
+            if request.form.get("action") == "draft":
+                flash("Draft saved. Only you can see it.", "success")
+            else:
+                flash_posted(form.get("_approval"), edited=True)
             return redirect(url_for("main.look", look_id=look_id) if request.form.get("action") != "draft"
                             else url_for("account.my_posts"))
         return render_template("post_form.html", form=form, errors=errors, look=look,

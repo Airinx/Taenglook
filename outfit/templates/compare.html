@@ -24,7 +24,6 @@
           <dl class="cc-facts">
             <div><dt>Pieces</dt><dd>{{ l.pieces }}</dd></div>
             <div><dt>Sizes</dt><dd>{{ l.size_label }}</dd></div>
-            <div><dt>Verified</dt><dd>{{ l.verified_count }}/{{ l.pieces }}</dd></div>
             <div class="wide"><dt>Shops</dt><dd>{{ l.platform_list | join(', ') }}</dd></div>
           </dl>
           <div class="segmented segmented-sm" role="radiogroup" aria-label="Keep or drop {{ l.title }}">
@@ -47,7 +46,6 @@
           <tr><th scope="row">Pieces</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.pieces }}</td>{% endfor %}</tr>
           <tr><th scope="row">Sizes</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.size_label }}</td>{% endfor %}</tr>
           <tr><th scope="row">Shops</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.platform_list | join(', ') }}</td>{% endfor %}</tr>
-          <tr><th scope="row">Verified links</th>{% for l in looks %}<td data-col="{{ l.id }}">{{ l.verified_count }} of {{ l.pieces }}</td>{% endfor %}</tr>
           <tr><th scope="row">Decision</th>{% for l in looks %}<td data-col="{{ l.id }}">
             <div class="segmented" role="radiogroup" aria-label="Keep or drop {{ l.title }}">
               <label><input type="radio" name="d{{ l.id }}" value="keep" data-decision="{{ l.id }}" checked><span>Keep</span></label>

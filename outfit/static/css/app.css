@@ -512,3 +512,10 @@ body.preview .topbar .actions { margin-left: auto; }
 .reason-box > summary { list-style: none; cursor: pointer; }
 .reason-box > summary::-webkit-details-marker { display: none; }
 .reason-box[open] .reason-form { position: absolute; right: 0; z-index: 20; width: 300px; margin-top: 6px; display: grid; gap: 8px; background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; box-shadow: var(--shadow-lift); }
+
+/* ---------- admin approvals ---------- */
+.approval { margin-bottom: var(--s3); }
+.approval-head { display: flex; gap: var(--s3); align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.approval-head img { width: 72px; height: 96px; object-fit: cover; border-radius: var(--radius-md); display: block; }
+.approval-head .actions { display: flex; gap: 8px; align-items: flex-start; }
+.status-banner.danger { border-color: var(--danger); background: #fbeeea; }

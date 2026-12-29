@@ -12,9 +12,7 @@
   {% endif %}
   <div class="photo">
     {% if look.cover %}<img src="{{ look.cover }}" alt="Full-body photo of {{ look.title }}" loading="lazy" width="300" height="400">{% endif %}
-    {% if look.all_verified %}
-      <span class="badge verified">{{ icon('verified') }}Verified</span>
-    {% elif look.platform_list %}
+    {% if look.platform_list %}
       <span class="badge">{{ look.platform_list[0] }}</span>
     {% endif %}
   </div>

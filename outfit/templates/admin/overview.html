@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/_report_rows.html" import report_table, link_table %}
+{% from "admin/_report_rows.html" import report_table %}
 {% block admin %}
 <div class="page-head" style="padding-top:0">
   <h1>Overview</h1>
@@ -21,8 +21,12 @@
 </div>
 <div class="two-col" style="margin-top:16px">
   <div class="panel">
-    <div class="panel-head"><h5>Links waiting for verification · {{ link_count }}</h5><a class="sort-link" href="{{ url_for('admin.posts') }}">See all</a></div>
-    {{ link_table(links) }}
+    <div class="panel-head"><h5>Waiting for approval · {{ pending_count }}</h5><a class="sort-link" href="{{ url_for('admin.approvals') }}">See all</a></div>
+    <div class="table-wrap"><table class="data"><tbody>
+      {% for l in pending %}<tr><td><a class="strong" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a><br><span class="caption">@{{ l.username }} · {{ l.platform_list | join(', ') }}</span></td>
+        <td class="actions"><a class="btn btn-secondary btn-sm" href="{{ url_for('admin.approvals') }}">Review</a></td></tr>
+      {% else %}<tr><td class="muted">Nothing waiting.</td></tr>{% endfor %}
+    </tbody></table></div>
   </div>
   <div class="panel">
     <div class="panel-head"><h5>Earnings by week</h5><span class="badge sim">Simulated</span></div>

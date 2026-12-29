@@ -32,7 +32,7 @@ def read_filters(args):
         "budget": args.get("budget") if args.get("budget") in BUDGETS else None,
         "size": args.get("size") if args.get("size") in SIZES else None,
         "shops": [s for s in args.getlist("shop") if s in SHOPS],
-        "verified": args.get("verified") == "1",
+
         "sort": args.get("sort") if args.get("sort") in SORTS else "random",
         "seed": args.get("seed", type=int) or 0,
         "q": args.get("q", "").strip()[:80],
@@ -64,8 +64,6 @@ def active_chips(f):
         chips.append((f"Size {f['size']}", without("size")))
     for s in f["shops"]:
         chips.append((s, without("shop", s)))
-    if f["verified"]:
-        chips.append(("Verified only", without("verified")))
     if f["q"]:
         chips.append((f"“{f['q']}”", without("q")))
     return chips
@@ -96,7 +94,7 @@ def look(look_id):
     if item is None:
         abort(404)
     is_owner = g.user and g.user["id"] == item["user_id"]
-    if item["status"] != "live" and not (is_owner or g.role == "admin"):
+    if (item["status"] != "live" or item["approval"] != "approved") and not (is_owner or g.role == "admin"):
         abort(404)
     more = [l for l in find_looks({"occasion": item["occasion"]}, limit=5)[0] if l["id"] != look_id][:4]
     return render_template("look.html", look=item, more=more, reasons=REPORT_REASONS, is_owner=is_owner)
@@ -130,7 +128,7 @@ def toggle_save(look_id):
             return jsonify(error="login_required"), 401
         flash("Log in to save this look.", "info")
         return redirect(url_for("auth.login", next=url_for("main.look", look_id=look_id)))
-    if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live'", (look_id,), one=True) is None:
+    if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live' AND approval = 'approved'", (look_id,), one=True) is None:
         abort(404)
     exists = query("SELECT 1 FROM saves WHERE user_id = ? AND look_id = ?", (g.user["id"], look_id), one=True)
     if exists:
@@ -145,7 +143,7 @@ def toggle_save(look_id):
 @bp.route("/looks/<int:look_id>/report", methods=["POST"])
 @login_required
 def report(look_id):
-    if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live'", (look_id,), one=True) is None:
+    if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live' AND approval = 'approved'", (look_id,), one=True) is None:
         abort(404)
     reason = request.form.get("reason")
     if reason not in REPORT_REASONS:
@@ -198,7 +196,7 @@ def compare():
 def compare_save():
     kept = [int(x) for x in request.form.getlist("keep") if x.isdigit()][:4]
     for look_id in kept:
-        if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live'", (look_id,), one=True):
+        if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live' AND approval = 'approved'", (look_id,), one=True):
             execute("INSERT INTO saves (user_id, look_id) VALUES (?, ?) ON CONFLICT DO NOTHING", (g.user["id"], look_id))
     session.pop("swipe", None)
     flash(f"Saved {len(kept)} look{'s' if len(kept) != 1 else ''}.", "success")
@@ -212,7 +210,7 @@ SWIPE_BUDGETS = {"any": ("Any", None), "500": ("≤ ฿500", 500), "1000": ("≤
 @bp.route("/swipe")
 def swipe_start():
     counts = {r["occasion"]: r["n"] for r in query(
-        "SELECT occasion, COUNT(*) AS n FROM looks WHERE status = 'live' GROUP BY occasion")}
+        "SELECT occasion, COUNT(*) AS n FROM looks WHERE status = 'live' AND approval = 'approved' GROUP BY occasion")}
     return render_template("swipe_start.html", occasions=OCCASIONS, counts=counts, short=SHORT,
                            budgets=SWIPE_BUDGETS)
 

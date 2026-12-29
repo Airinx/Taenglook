@@ -58,7 +58,7 @@ def overview():
     total_clicks = sum(r["n"] for r in clicks)
     total_value = sum(r["v"] or 0 for r in clicks)
     week_ago = ts(utcnow() - timedelta(days=7))
-    live = query("SELECT COUNT(*) AS n FROM looks WHERE status = 'live'", one=True)["n"]
+    live = query("SELECT COUNT(*) AS n FROM looks WHERE status = 'live' AND approval = 'approved'", one=True)["n"]
     new_week = query("SELECT COUNT(*) AS n FROM looks WHERE status = 'live' AND created_at >= ?", (week_ago,), one=True)["n"]
     reports = open_reports()
     weeks = []
@@ -73,9 +73,58 @@ def overview():
         "admin/overview.html", period=period, total=sim(total_value), clicks=clicks,
         total_clicks=total_clicks, live=live, new_week=new_week, reports=reports[:3],
         report_count=len(reports), oldest=min((r["oldest"] for r in reports), default=None),
-        links=pending_links(3), link_count=len(pending_links()), weeks=weeks, peak=peak,
+        pending=pending_looks(3), pending_count=len(pending_looks()), weeks=weeks, peak=peak,
         poster_share=int(current_app.config["POSTER_SHARE"] * 100),
     )
+
+
+@bp.app_context_processor
+def admin_counts():
+    if getattr(g, "role", None) != "admin":
+        return {}
+    return {"pending_approvals": query("SELECT COUNT(*) AS n FROM looks WHERE status = 'live' AND approval = 'pending'", one=True)["n"]}
+
+
+def pending_looks(limit=None):
+    rows = decorate(query(BASE_SQL + " WHERE l.status = 'live' AND l.approval = 'pending' GROUP BY l.id, u.id ORDER BY l.updated_at"
+                          + (f" LIMIT {int(limit)}" if limit else "")))
+    for r in rows:
+        r["items"] = [dict(i) for i in query("SELECT * FROM items WHERE look_id = ? ORDER BY position, id", (r["id"],))]
+        r["shopee_waiting"] = sum(1 for i in r["items"] if i["platform"] == "Shopee" and not i["affiliate_url"])
+    return rows
+
+
+@bp.route("/approvals")
+@admin_only
+def approvals():
+    return render_template("admin/approvals.html", looks=pending_looks())
+
+
+@bp.route("/looks/<int:look_id>/approval", methods=["POST"])
+@admin_only
+def approve(look_id):
+    look = query("SELECT * FROM looks WHERE id = ?", (look_id,), one=True)
+    if look is None:
+        abort(404)
+    action = request.form.get("action")
+    reason = request.form.get("reason", "").strip()[:500]
+    if action == "approve":
+        execute("UPDATE looks SET approval = 'approved', approval_reason = '' WHERE id = ?", (look_id,))
+        notify(look["user_id"], "look_approved", f"Your look “{look['title']}” was approved and is now on Discover.", "",
+               url_for("main.look", look_id=look_id))
+        flash(f"“{look['title']}” is approved and live.", "success")
+    elif action == "reject":
+        if not reason:
+            flash("Write a reason so the poster knows what to fix.", "warning")
+            return redirect(request.referrer or url_for("admin.approvals"))
+        execute("UPDATE looks SET approval = 'rejected', approval_reason = ? WHERE id = ?", (reason, look_id))
+        notify(look["user_id"], "look_rejected", f"Your look “{look['title']}” wasn't approved yet.", reason,
+               url_for("posts.edit", look_id=look_id))
+        flash(f"“{look['title']}” was sent back to the poster with your reason.", "success")
+    else:
+        abort(400)
+    audit(g.user["id"], f"look.{action}", f"look:{look_id}" + (f" reason: {reason}" if reason else ""))
+    return redirect(request.referrer or url_for("admin.approvals"))
 
 
 @bp.route("/reports")
@@ -128,8 +177,7 @@ def posts():
         status = "live"
     looks = decorate(query(BASE_SQL + " WHERE l.status = ? GROUP BY l.id, u.id ORDER BY l.created_at DESC LIMIT 200", (status,)))
     counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM looks GROUP BY status")}
-    return render_template("admin/posts.html", looks=looks, status=status, counts=counts,
-                           links=pending_links(), )
+    return render_template("admin/posts.html", looks=looks, status=status, counts=counts)
 
 
 @bp.route("/items/<int:item_id>/link", methods=["POST"])
@@ -227,7 +275,7 @@ AFF_SQL = """SELECT i.*, l.title AS look_title, l.status AS look_status, u.usern
 @bp.route("/affiliate")
 @admin_only
 def affiliate():
-    pending_shopee = [dict(r) for r in query(AFF_SQL + " AND (i.affiliate_url IS NULL OR i.affiliate_url = '') ORDER BY i.look_id, i.position", ("Shopee",))]
+    pending_shopee = [dict(r) for r in query(AFF_SQL + " AND (i.affiliate_url IS NULL OR i.affiliate_url = '') ORDER BY CASE WHEN l.approval = 'pending' THEN 0 ELSE 1 END, i.look_id, i.position", ("Shopee",))]
     # Shopee's Custom Link takes up to 5 links and ONE set of Sub_ids per request,
     # so each batch is (part of) one look: Sub_id 1 = look, Sub_id 2 = poster.
     by_look = {}

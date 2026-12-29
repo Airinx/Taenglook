@@ -3,6 +3,7 @@
 {% block title %}{{ 'Edit look' if look else 'New look' }} · Taenglook{% endblock %}
 {% block content %}
 <div class="wrap">
+  {% if look and look.approval == 'rejected' and look.approval_reason %}<div class="status-banner danger" role="status" style="margin-bottom:16px"><span class="strong">Not approved yet:</span> {{ look.approval_reason }} Fix it below and post again.</div>{% endif %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('posts.edit', look_id=look.id) if look else url_for('posts.new') }}" data-post-form novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="page-head">

@@ -25,7 +25,6 @@
       {% if f.size %}{% set _ = bits.append('Size ' ~ f.size) %}{% endif %}
       {% if f.styles %}{% set _ = bits.append(f.styles | join(', ')) %}{% endif %}
       {% if f.shops %}{% set _ = bits.append(f.shops | join(', ')) %}{% endif %}
-      {% if f.verified %}{% set _ = bits.append('Verified only') %}{% endif %}
       {% if bits %}{{ bits | join(' · ') }} <a href="{{ url_for('main.feed', occasion=f.occasion) if f.occasion else url_for('main.feed') }}">Clear</a>{% else %}Every look shows its shop links and total price.{% endif %}
     </span>
     <span class="num">{{ count }} looks</span>
@@ -83,9 +82,6 @@
             {% endfor %}
           </div>
         </fieldset>
-        <div class="filter-group">
-          <label class="toggle"><span>Only verified links</span><input type="checkbox" name="verified" value="1" {% if f.verified %}checked{% endif %}></label>
-        </div>
         <input type="hidden" name="sort" value="{{ f.sort }}">
         <noscript><button class="btn btn-primary btn-block" type="submit">Show looks</button></noscript>
       </div>

@@ -12,13 +12,12 @@
 {% endmacro %}
 {% macro report_table(reports) %}
 <div class="table-wrap"><table class="data">
-  <thead><tr><th>Post</th><th>Top reason</th><th>Reports</th><th>Links</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <thead><tr><th>Post</th><th>Top reason</th><th>Reports</th><th><span class="sr-only">Action</span></th></tr></thead>
   <tbody>{% for r in reports %}
     <tr>
       <td><a class="strong" href="{{ url_for('main.look', look_id=r.id) }}">{{ r.title }}</a><br><span class="caption">@{{ r.username }} · {{ r.pieces }} pieces{% if r.status != 'live' %} · {{ r.status }}{% endif %}</span></td>
       <td>{{ r.top_reason }}</td>
       <td><span class="badge danger">{{ r.n }}</span></td>
-      <td>{% if r.broken %}<span class="badge danger">{{ r.broken }} broken</span>{% elif r.verified == r.pieces %}<span class="badge verified">{{ r.verified }} verified</span>{% else %}<span class="badge warning">{{ r.pieces - r.verified }} unverified</span>{% endif %}</td>
       <td class="actions">
         <a class="btn btn-quiet btn-sm" href="{{ url_for('main.look', look_id=r.id) }}">Review</a>
         <form method="post" action="{{ url_for('admin.moderate', look_id=r.id) }}">
@@ -29,7 +28,7 @@
         {{ reject_box(url_for('admin.moderate', look_id=r.id), 'remove', 'Remove', optional=True) }}
       </td>
     </tr>
-  {% else %}<tr><td colspan="5" class="muted">No open reports.</td></tr>{% endfor %}</tbody>
+  {% else %}<tr><td colspan="4" class="muted">No open reports.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endmacro %}
 {% macro link_table(links) %}

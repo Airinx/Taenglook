@@ -6,7 +6,8 @@
   <div class="admin-layout">
     <nav class="admin-nav" aria-label="Admin">
       <a href="{{ url_for('admin.overview') }}" {% if ep == 'admin.overview' %}aria-current="page"{% endif %}>Overview</a>
-      <a href="{{ url_for('admin.posts') }}" {% if ep == 'admin.posts' %}aria-current="page"{% endif %}>Posts &amp; links</a>
+      <a href="{{ url_for('admin.approvals') }}" {% if ep == 'admin.approvals' %}aria-current="page"{% endif %}>Waiting for approval{% if pending_approvals %} <span class="badge danger">{{ pending_approvals }}</span>{% endif %}</a>
+      <a href="{{ url_for('admin.posts') }}" {% if ep == 'admin.posts' %}aria-current="page"{% endif %}>Posts</a>
       <a href="{{ url_for('admin.affiliate') }}" {% if ep.startswith('admin.affiliate') %}aria-current="page"{% endif %}>Affiliate links</a>
       <a href="{{ url_for('admin.database') }}" {% if ep == 'admin.database' %}aria-current="page"{% endif %}>Database</a>
       <a href="{{ url_for('admin.users') }}" {% if ep == 'admin.users' %}aria-current="page"{% endif %}>Users</a>

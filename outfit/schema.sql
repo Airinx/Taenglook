@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS looks (
     style       TEXT NOT NULL,
     sizes       TEXT NOT NULL DEFAULT '',     -- comma list, e.g. "S,M"
     status      TEXT NOT NULL DEFAULT 'live' CHECK (status IN ('draft', 'live', 'hidden', 'removed')),
+    approval    TEXT NOT NULL DEFAULT 'approved',  -- 'pending' until an admin approves links we can't convert automatically
+    approval_reason TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );

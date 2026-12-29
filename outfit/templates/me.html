@@ -58,6 +58,8 @@
             <td class="num">{{ p.save_count }}</td>
             <td class="num">{{ p.earned | baht }}</td>
             <td>{% if p.broken %}<span class="badge danger">{{ p.broken }} link{{ 's' if p.broken > 1 }} broken</span>
+                {% elif p.status == 'live' and p.approval == 'pending' %}<span class="badge warning">Waiting for approval</span>
+                {% elif p.status == 'live' and p.approval == 'rejected' %}<span class="badge danger">Not approved</span>
                 {% elif p.status == 'live' %}<span class="badge verified">Live</span>
                 {% elif p.status == 'draft' %}<span class="badge sim">Draft</span>
                 {% else %}<span class="badge warning">Hidden by admin</span>{% endif %}</td>
