@@ -679,5 +679,17 @@ def test_thai_browser_gets_thai_by_default(client):
     assert '<html lang="th">' in client.get("/", headers={"Accept-Language": "th-TH,th;q=0.9"}).get_data(as_text=True)
 
 
+
+def test_post_form_has_no_sizes_box_and_sizes_come_from_pieces(app, client):
+    login(client)
+    page = client.get("/post").get_data(as_text=True)
+    assert "Sizes this look comes in" not in page
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, title="No sizes box", sizes="", item_size="M / L"),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    assert r.status_code == 302
+    assert db(app).execute("SELECT sizes FROM looks WHERE title = 'No sizes box'").fetchone()[0] == "M,L"
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

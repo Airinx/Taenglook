@@ -1,4 +1,5 @@
 """Members post, edit and delete their own looks."""
+import re
 import secrets
 from pathlib import Path
 
@@ -63,7 +64,7 @@ def read_form():
         "title": f.get("title", "").strip()[:60],
         "occasion": f.get("occasion", ""),
         "style": f.get("style", ""),
-        "sizes": [s for s in f.getlist("sizes") if s in SIZES],
+        "sizes": [],  # filled from the pieces' sizes in sizes_from_pieces()
         "pieces": pieces,
         "keep_photos": f.getlist("keep_photo"),
         "confirm": f.get("confirm") == "1",
@@ -100,8 +101,6 @@ def validate(form, posting, photo_count):
     if posting:
         if photo_count == 0:
             errors["photos"] = "Add at least one full-body photo."
-        if not form["sizes"]:
-            errors["sizes"] = "Pick the sizes this look comes in."
         if not form["confirm"]:
             errors["confirm"] = "Please confirm the photo is yours and the links are real."
     return errors
@@ -109,7 +108,7 @@ def validate(form, posting, photo_count):
 
 def store(form, look_id, status, new_photos):
     db = get_db()
-    sizes = ",".join(form["sizes"])
+    sizes = ",".join(sizes_from_pieces(form["pieces"]))
     if look_id is None:
         cur = db.execute(
             "INSERT INTO looks (user_id, title, occasion, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -152,6 +151,19 @@ def store(form, look_id, status, new_photos):
         db.execute("INSERT INTO look_photos (look_id, path, position) VALUES (?, ?, ?)", (look_id, path, pos))
     db.commit()
     return look_id
+
+
+def sizes_from_pieces(pieces):
+    """The look's sizes (for the "My size" filter) come from what posters type in each piece's Size box."""
+    found = set()
+    for p in pieces:
+        text = (p.get("size") or "").upper().replace("FREESIZE", "FREE SIZE")
+        if "FREE" in text or "ONE SIZE" in text:
+            found.add("Free size")
+        for s in ("XS", "S", "M", "L", "XL"):
+            if re.search(rf"(?<![A-Z]){s}(?![A-Z])", text):
+                found.add(s)
+    return [s for s in SIZES if s in found]
 
 
 def resolve_pieces(form):
