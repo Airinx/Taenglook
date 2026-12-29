@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS items (
     affiliate_source TEXT NOT NULL DEFAULT '', -- 'lazada_api' or 'manual'
     affiliate_error  TEXT NOT NULL DEFAULT '',
     price_checked_at TEXT,                    -- last time the price was read from the shop (Lazada)
+    reject_reason    TEXT NOT NULL DEFAULT '', -- why an admin rejected the link (shown to the poster)
     position     INTEGER NOT NULL DEFAULT 0
 );
 
@@ -110,3 +111,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
     target      TEXT NOT NULL,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Messages to a member, e.g. "an admin rejected a link in your look, because ...".
+CREATE TABLE IF NOT EXISTS notifications (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,
+    message     TEXT NOT NULL,
+    reason      TEXT NOT NULL DEFAULT '',
+    link        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    read_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read_at);

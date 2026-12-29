@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from .db import audit, execute, query
+from .db import audit, execute, query, notify
 from .looks import BASE_SQL, decorate
 from .affiliate import (SHOPEE_AFFILIATE_HOSTS, convert_lazada_items, host_matches, lazada_ready,
                         sub_ids)
@@ -95,6 +95,11 @@ def moderate(look_id):
     look = query("SELECT * FROM looks WHERE id = ?", (look_id,), one=True)
     if look is None:
         abort(404)
+    reason = request.form.get("reason", "").strip()[:500]
+    if action in ("hide", "remove"):
+        verb = "hid" if action == "hide" else "removed"
+        notify(look["user_id"], f"look_{action}", f"An admin {verb} your look “{look['title']}”.", reason,
+               url_for("posts.edit", look_id=look_id) if action == "hide" else url_for("account.my_posts"))
     if action == "hide":
         execute("UPDATE looks SET status = 'hidden' WHERE id = ?", (look_id,))
         execute("UPDATE reports SET status = 'resolved', resolved_by = ?, resolved_at = datetime('now') WHERE look_id = ? AND status = 'open'", (g.user["id"], look_id))
@@ -132,11 +137,22 @@ def posts():
 def set_link(item_id):
     action = request.form.get("action")
     status = {"verify": "verified", "reject": "rejected", "broken": "broken", "reset": "unchecked"}.get(action)
-    if status is None or query("SELECT 1 FROM items WHERE id = ?", (item_id,), one=True) is None:
+    item = query("""SELECT i.id, i.name, i.look_id, l.title, l.user_id FROM items i JOIN looks l ON l.id = i.look_id
+                    WHERE i.id = ?""", (item_id,), one=True)
+    if status is None or item is None:
         abort(400)
-    execute("UPDATE items SET link_status = ? WHERE id = ?", (status, item_id))
-    audit(g.user["id"], f"link.{action}", f"item:{item_id}")
-    flash(f"Link marked {status}.", "success")
+    reason = request.form.get("reason", "").strip()[:500]
+    if action == "reject" and not reason:
+        flash("Write a reason so the poster knows what to fix.", "warning")
+        return redirect(request.referrer or url_for("admin.posts"))
+    execute("UPDATE items SET link_status = ?, reject_reason = ? WHERE id = ?",
+            (status, reason if action == "reject" else "", item_id))
+    if action == "reject":
+        notify(item["user_id"], "link_rejected",
+               f"An admin rejected the link for “{item['name']}” in your look “{item['title']}”.",
+               reason, url_for("posts.edit", look_id=item["look_id"]))
+    audit(g.user["id"], f"link.{action}", f"item:{item_id}" + (f" reason: {reason}" if reason else ""))
+    flash(f"Link marked {status}." + (" The poster was told why." if action == "reject" else ""), "success")
     return redirect(request.referrer or url_for("admin.posts"))
 
 

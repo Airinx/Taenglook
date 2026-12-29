@@ -14,7 +14,7 @@ from pathlib import Path
 from flask import current_app, g
 
 NOW_PG = "to_char(timezone('UTC', now()), 'YYYY-MM-DD HH24:MI:SS')"
-ID_TABLES = {"users", "looks", "look_photos", "items", "clicks", "reports", "audit_log"}
+ID_TABLES = {"users", "looks", "look_photos", "items", "clicks", "reports", "audit_log", "notifications"}
 
 
 def is_postgres(url):
@@ -166,7 +166,7 @@ def execute(sql, params=()):
 
 MIGRATIONS = {
     "items": (("affiliate_url", "TEXT"), ("affiliate_source", "TEXT NOT NULL DEFAULT ''"),
-              ("affiliate_error", "TEXT NOT NULL DEFAULT ''"), ("price_checked_at", "TEXT")),
+              ("affiliate_error", "TEXT NOT NULL DEFAULT ''"), ("price_checked_at", "TEXT"), ("reject_reason", "TEXT NOT NULL DEFAULT ''")),
     "users": (("policy_version", "INTEGER NOT NULL DEFAULT 0"), ("policy_accepted_at", "TEXT")),
 }
 
@@ -185,6 +185,12 @@ def init_db(app):
         conn.commit()
     finally:
         conn.close()
+
+
+def notify(user_id, kind, message, reason="", link=""):
+    """Tell a member something (shown under the bell icon)."""
+    execute("INSERT INTO notifications (user_id, kind, message, reason, link) VALUES (?, ?, ?, ?, ?)",
+            (user_id, kind, message[:300], (reason or "")[:500], link[:300]))
 
 
 def audit(actor_id, action, target):

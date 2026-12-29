@@ -153,6 +153,18 @@ def create_app(test_config=None):
     app.jinja_env.globals["two_step_on"] = lambda: app.config["TWO_STEP"]
     from . import i18n
 
+    @app.context_processor
+    def unread_notifications():
+        from flask import g as _g
+        if not getattr(_g, "user", None):
+            return {"unread_count": 0}
+        try:
+            n = db.query("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL",
+                         (_g.user["id"],), one=True)["n"]
+        except Exception:  # never break a page over the bell
+            n = 0
+        return {"unread_count": n}
+
     i18n.init_app(app)
     app.jinja_env.globals["csrf_token"] = csrf_token  # also visible inside imported macros
 

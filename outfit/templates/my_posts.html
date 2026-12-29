@@ -34,6 +34,7 @@
           {% if p.status == 'live' %}<span class="badge verified">Live</span>
           {% elif p.status == 'draft' %}<span class="badge sim">Draft</span>
           {% else %}<span class="badge warning">Hidden by admin</span>{% endif %}
+          {% if p.rejected %}<span class="badge danger">{{ p.rejected }} link{{ 's' if p.rejected > 1 }} rejected</span>{% endif %}
         </div>
         <p class="caption" style="margin:4px 0 10px">{{ p.occasion }} · {{ p.pieces }} piece{{ 's' if p.pieces != 1 }} · {{ p.total | baht }} · {{ p.save_count }} save{{ 's' if p.save_count != 1 }}</p>
         <div class="row-gap" style="gap:8px">

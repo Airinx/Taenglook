@@ -1,3 +1,15 @@
+{# Reject / hide / remove with a reason that is sent to the poster. Works without JavaScript. #}
+{% macro reject_box(action_url, act, label, optional=False) %}
+<details class="reason-box">
+  <summary class="btn btn-sm {{ 'btn-secondary' if act == 'hide' else 'btn-danger' }}">{{ label }}</summary>
+  <form method="post" action="{{ action_url }}" class="reason-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
+    <label class="field" style="margin:0"><span class="label-text">{{ 'Reason (optional, sent to the poster)' if optional else 'Reason (sent to the poster)' }}</span>
+      <textarea class="input" name="reason" rows="2" maxlength="500" {% if not optional %}required{% endif %} placeholder="e.g. The link opens a different item from the photo"></textarea></label>
+    <button class="btn btn-sm {{ 'btn-secondary' if act == 'hide' else 'btn-danger' }}" type="submit">{{ label }} and tell the poster</button>
+  </form>
+</details>
+{% endmacro %}
 {% macro report_table(reports) %}
 <div class="table-wrap"><table class="data">
   <thead><tr><th>Post</th><th>Top reason</th><th>Reports</th><th>Links</th><th><span class="sr-only">Action</span></th></tr></thead>
@@ -9,11 +21,12 @@
       <td>{% if r.broken %}<span class="badge danger">{{ r.broken }} broken</span>{% elif r.verified == r.pieces %}<span class="badge verified">{{ r.verified }} verified</span>{% else %}<span class="badge warning">{{ r.pieces - r.verified }} unverified</span>{% endif %}</td>
       <td class="actions">
         <a class="btn btn-quiet btn-sm" href="{{ url_for('main.look', look_id=r.id) }}">Review</a>
-        {% for act, label in [('dismiss', 'Dismiss'), ('hide', 'Hide'), ('remove', 'Remove')] %}
-        <form method="post" action="{{ url_for('admin.moderate', look_id=r.id) }}" {% if act == 'remove' %}data-confirm="Remove “{{ r.title }}” for everyone?"{% endif %}>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
-          <button class="btn btn-sm {{ 'btn-danger' if act == 'remove' else 'btn-secondary' }}" type="submit">{{ label }}</button>
-        </form>{% endfor %}
+        <form method="post" action="{{ url_for('admin.moderate', look_id=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="dismiss">
+          <button class="btn btn-sm btn-secondary" type="submit">Dismiss</button>
+        </form>
+        {{ reject_box(url_for('admin.moderate', look_id=r.id), 'hide', 'Hide', optional=True) }}
+        {{ reject_box(url_for('admin.moderate', look_id=r.id), 'remove', 'Remove', optional=True) }}
       </td>
     </tr>
   {% else %}<tr><td colspan="5" class="muted">No open reports.</td></tr>{% endfor %}</tbody>
@@ -26,9 +39,10 @@
     <tr><td><span class="badge">{{ i.platform }}</span></td>
       <td><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer nofollow" class="caption" style="word-break:break-all">{{ i.url[:48] }}{% if i.url | length > 48 %}…{% endif %}</a></td>
       <td>{{ i.name }}<br><span class="caption">in {{ i.look_title }} · {{ i.price | baht }}</span></td>
-      <td class="actions">{% for act, label, cls in [('verify', 'Verify', 'btn-primary'), ('reject', 'Reject', 'btn-danger')] %}
-        <form method="post" action="{{ url_for('admin.set_link', item_id=i.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}">
-          <button class="btn btn-sm {{ cls }}" type="submit">{{ label }}</button></form>{% endfor %}</td></tr>
+      <td class="actions">
+        <form method="post" action="{{ url_for('admin.set_link', item_id=i.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="verify">
+          <button class="btn btn-sm btn-primary" type="submit">Verify</button></form>
+        {{ reject_box(url_for('admin.set_link', item_id=i.id), 'reject', 'Reject') }}</td></tr>
   {% else %}<tr><td colspan="4" class="muted">Every link has been checked.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endmacro %}

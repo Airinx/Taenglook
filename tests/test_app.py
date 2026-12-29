@@ -705,5 +705,25 @@ def test_feed_is_random_by_default_and_stable_with_a_seed(client):
     assert len(set(ids(more))) == len(ids(more))  # no look twice
 
 
+
+def test_admin_reject_needs_a_reason_and_tells_the_poster(app):
+    admin = admin_client(app)
+    conn = db(app)
+    item = conn.execute("""SELECT i.id, i.name, l.user_id, u.email FROM items i JOIN looks l ON l.id = i.look_id
+                           JOIN users u ON u.id = l.user_id WHERE l.status = 'live' AND u.role = 'member' LIMIT 1""").fetchone()
+    token = csrf(admin, "/admin/posts")
+    admin.post(f"/admin/items/{item['id']}/link", data={"csrf_token": token, "action": "reject", "reason": ""})
+    assert db(app).execute("SELECT link_status FROM items WHERE id = ?", (item["id"],)).fetchone()[0] != "rejected"
+    admin.post(f"/admin/items/{item['id']}/link", data={"csrf_token": token, "action": "reject", "reason": "Opens a different shirt"})
+    row = db(app).execute("SELECT link_status, reject_reason FROM items WHERE id = ?", (item["id"],)).fetchone()
+    assert row["link_status"] == "rejected" and row["reject_reason"] == "Opens a different shirt"
+    poster = app.test_client()
+    login(poster, item["email"], "Member1234")
+    assert 'class="bell-count"' in poster.get("/").get_data(as_text=True)
+    page = poster.get("/me/notifications").get_data(as_text=True)
+    assert "Opens a different shirt" in page and item["name"] in page
+    assert 'class="bell-count"' not in poster.get("/").get_data(as_text=True)  # read now
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

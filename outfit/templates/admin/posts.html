@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/_report_rows.html" import link_table %}
+{% from "admin/_report_rows.html" import link_table, reject_box %}
 {% block admin %}
 <div class="page-head" style="padding-top:0"><h1>Posts &amp; links</h1></div>
 <div class="panel">
@@ -18,7 +18,7 @@
         <td>{{ l.occasion }}</td><td class="num">{{ l.total | baht }}</td><td>{{ l.verified_count }} of {{ l.pieces }} verified</td>
         <td class="actions">
           {% set acts = [('hide', 'Hide', 'btn-secondary'), ('remove', 'Remove', 'btn-danger')] if status == 'live' else ([('restore', 'Restore', 'btn-secondary')] if status in ('hidden', 'removed') else []) %}
-          {% for act, label, cls in acts %}<form method="post" action="{{ url_for('admin.moderate', look_id=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}"><button class="btn btn-sm {{ cls }}" type="submit">{{ label }}</button></form>{% endfor %}
+          {% for act, label, cls in acts %}{% if act in ('hide', 'remove') %}{{ reject_box(url_for('admin.moderate', look_id=l.id), act, label, optional=True) }}{% else %}<form method="post" action="{{ url_for('admin.moderate', look_id=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}"><button class="btn btn-sm {{ cls }}" type="submit">{{ label }}</button></form>{% endif %}{% endfor %}
         </td></tr>
     {% else %}<tr><td colspan="5" class="muted">No {{ status }} posts.</td></tr>{% endfor %}</tbody>
   </table></div>

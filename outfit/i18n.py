@@ -173,6 +173,11 @@ TH = {
     "We couldn't open this short link. Open the item in the shop and copy its full address instead.":
         "เปิดลิงก์สั้นนี้ไม่ได้ ลองเปิดสินค้าในร้านแล้วคัดลอกลิงก์เต็มแทน",
     "This link is too long. Open the item in the shop and copy its address again.": "ลิงก์ยาวเกินไป ลองคัดลอกลิงก์สินค้าใหม่อีกครั้ง",
+    # ---- notifications
+    "Notifications": "การแจ้งเตือน", "Reason": "เหตุผล", "Fix the link": "แก้ลิงก์", "Open": "เปิด",
+    "No notifications": "ยังไม่มีการแจ้งเตือน", "When an admin checks your links or posts, you'll see it here.": "เมื่อแอดมินตรวจลิงก์หรือโพสต์ของคุณ จะแจ้งตรงนี้",
+    "Rejected by admin:": "แอดมินไม่อนุมัติ:", "Paste a new link to send it for checking again.": "วางลิงก์ใหม่เพื่อส่งให้ตรวจอีกครั้ง",
+    "Link blocked": "ลิงก์ถูกปิด",
     # ---- flash messages
     "Your session expired. Please log in again.": "เซสชันหมดอายุ เข้าสู่ระบบใหม่อีกครั้งนะ",
     "Too many wrong passwords. Try again in a few minutes.": "ใส่รหัสผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
@@ -200,6 +205,11 @@ TH = {
 
 # (regex, function(match, tr) -> Thai). Checked in order when there's no exact match.
 PATTERNS = [
+    (r"^An admin rejected the link for “(.+)” in your look “(.+)”\.$", lambda m, tr: f"แอดมินไม่อนุมัติลิงก์ของ “{m[1]}” ในลุค “{m[2]}”"),
+    (r"^An admin hid your look “(.+)”\.$", lambda m, tr: f"แอดมินซ่อนลุค “{m[1]}” ของคุณ"),
+    (r"^An admin removed your look “(.+)”\.$", lambda m, tr: f"แอดมินลบลุค “{m[1]}” ของคุณ"),
+    (r"^(\d+) links? rejected$", lambda m, tr: f"ลิงก์ไม่ผ่าน {m[1]}"),
+    (r"^Notifications: (\d+) new$", lambda m, tr: f"การแจ้งเตือน: ใหม่ {m[1]}"),
     (r"^(.+) · Taenglook$", lambda m, tr: f"{tr(m[1])} · Taenglook"),
     (r"^(\d+) looks?$", lambda m, tr: f"{m[1]} ลุค"),
     (r"^Show (\d+) looks?$", lambda m, tr: f"แสดง {m[1]} ลุค"),

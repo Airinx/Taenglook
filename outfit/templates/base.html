@@ -41,6 +41,7 @@
       <a class="lang-toggle" href="{{ url_for('set_lang', code=other, next=request.full_path) }}" lang="{{ other }}" aria-label="{{ 'Switch to English' if other == 'en' else 'เปลี่ยนเป็นภาษาไทย' }}">{{ 'EN' if other == 'en' else 'ไทย' }}</a>
       {% if current_user %}
         <a class="btn btn-primary btn-sm desktop-post" href="{{ url_for('posts.new') }}">{{ icon('plus') }} Post a look</a>
+        <a class="bell" href="{{ url_for('account.notifications') }}" aria-label="Notifications{% if unread_count %}: {{ unread_count }} new{% endif %}">{{ icon('bell') }}{% if unread_count %}<span class="bell-count">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}</a>
         <details class="menu">
           <summary aria-label="Account menu"><span class="avatar">{{ current_user['display_name'][:1] | upper }}</span></summary>
           <div class="menu-panel">

@@ -69,6 +69,14 @@ def me():
     )
 
 
+@bp.route("/notifications")
+@login_required
+def notifications():
+    rows = query("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 100", (g.user["id"],))
+    execute("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL", (ts(utcnow()), g.user["id"]))
+    return render_template("notifications.html", notes=rows)
+
+
 @bp.route("/posts")
 @login_required
 def my_posts():
@@ -80,6 +88,11 @@ def my_posts():
         sql += " AND l.status = ?"
         params.append(status)
     posts = decorate(query(sql + " GROUP BY l.id, u.id ORDER BY l.updated_at DESC, l.id DESC", params))
+    rejected = {r["look_id"]: r["n"] for r in query(
+        """SELECT i.look_id, COUNT(*) AS n FROM items i JOIN looks l ON l.id = i.look_id
+           WHERE l.user_id = ? AND i.link_status = 'rejected' GROUP BY i.look_id""", (g.user["id"],))}
+    for p in posts:
+        p["rejected"] = rejected.get(p["id"], 0)
     counts = {r["status"]: r["n"] for r in query(
         "SELECT status, COUNT(*) AS n FROM looks WHERE user_id = ? AND status != 'removed' GROUP BY status", (g.user["id"],))}
     return render_template("my_posts.html", posts=posts, counts=counts, status=status)

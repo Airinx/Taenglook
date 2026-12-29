@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Notifications · Taenglook{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head" style="display:block">
+    <div class="eyebrow">Account</div>
+    <h1>Notifications</h1>
+  </div>
+  {% if notes %}
+  <div class="notes">
+    {% for n in notes %}
+    <article class="note{% if not n.read_at %} unread{% endif %}">
+      <div class="note-icon" aria-hidden="true">{{ icon('warning' if n.kind in ('link_rejected', 'look_remove') else 'info') }}</div>
+      <div>
+        <p class="strong" style="margin:0">{{ n.message }}</p>
+        {% if n.reason %}<p class="note-reason"><span class="caption strong">Reason</span><br>{{ n.reason }}</p>{% endif %}
+        <p class="caption" style="margin:6px 0 0">{{ n.created_at[:16] }} UTC{% if n.link %} · <a href="{{ n.link }}">{{ 'Fix the link' if n.kind == 'link_rejected' else 'Open' }}</a>{% endif %}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty"><h3>No notifications</h3><p class="muted">When an admin checks your links or posts, you'll see it here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

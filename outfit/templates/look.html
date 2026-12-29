@@ -75,6 +75,7 @@
                 {% if item.affiliate_url %}<span class="badge tag" title="We may earn a commission from this link">Affiliate</span>{% endif %}
               </div>
               <div class="caption">{{ item.size }}{% if item.fit_note %} · {{ item.fit_note }}{% endif %}</div>
+              {% if item.link_status == 'rejected' and is_owner and item.reject_reason %}<div class="reject-note"><span class="strong">Rejected by admin:</span> {{ item.reject_reason }}</div>{% endif %}
             </div>
             <div class="right">
               <div class="price">{{ item.price | baht }}</div>
