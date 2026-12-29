@@ -469,5 +469,39 @@ def test_admin_database_viewer_hides_secrets(app):
     assert member.get("/admin/database").status_code == 403
 
 
+
+def test_mixed_post_converts_lazada_now_and_queues_shopee_for_admin(app, monkeypatch):
+    """One look with a Lazada piece and a Shopee piece."""
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    calls = []
+
+    class FakeResp:
+        def json(self):
+            return {"code": "0", "result": {"data": {"url_batch_get_link_info_list": [
+                {"regular_promotion_link": "https://c.lazada.co.th/t/c.MIX001"}]}}}
+
+    def fake_post(url, data, timeout):
+        calls.append(data["inputValue"])
+        return FakeResp()
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post", fake_post)
+    client = app.test_client()
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={
+        "csrf_token": token, "title": "Mixed shops", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "item_id": ["", ""], "item_name": ["Lazada skirt", "Shopee top"],
+        "item_url": ["https://www.lazada.co.th/products/i11-s22.html", "https://shopee.co.th/product/33/44"],
+        "item_price": ["300", "200"], "item_size": ["M", "M"], "item_fit": ["", ""],
+        "confirm": "1", "action": "draft"})
+    assert r.status_code == 302
+    rows = {r["name"]: r for r in db(app).execute("SELECT name, affiliate_url, affiliate_source FROM items WHERE name IN ('Lazada skirt', 'Shopee top')").fetchall()}
+    assert rows["Lazada skirt"]["affiliate_url"] == "https://c.lazada.co.th/t/c.MIX001"
+    assert rows["Lazada skirt"]["affiliate_source"] == "lazada_api"
+    assert rows["Shopee top"]["affiliate_url"] is None          # waits for an admin
+    assert calls == ["https://www.lazada.co.th/products/i11-s22.html"]  # Shopee never sent to Lazada
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
