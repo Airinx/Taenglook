@@ -723,6 +723,23 @@ def test_admin_reject_needs_a_reason_and_tells_the_poster(app):
     page = poster.get("/me/notifications").get_data(as_text=True)
     assert "Opens a different shirt" in page and item["name"] in page
     assert 'class="bell-count"' not in poster.get("/").get_data(as_text=True)  # read now
+    look_id = db(app).execute("SELECT look_id FROM items WHERE id = ?", (item["id"],)).fetchone()[0]
+    assert db(app).execute("SELECT status FROM looks WHERE id = ?", (look_id,)).fetchone()[0] == "live"  # post stays up
+    # poster pastes a new link -> rejection cleared, back to "not checked yet" for the admin
+    look = poster.get(f"/looks/{look_id}/edit").get_data(as_text=True)
+    assert "Opens a different shirt" in look
+    conn = db(app)
+    rows = conn.execute("SELECT id, name, url, price, size, fit_note FROM items WHERE look_id = ? ORDER BY position, id", (look_id,)).fetchall()
+    lk = conn.execute("SELECT title, occasion, style FROM looks WHERE id = ?", (look_id,)).fetchone()
+    photos = [r[0] for r in conn.execute("SELECT path FROM look_photos WHERE look_id = ?", (look_id,)).fetchall()]
+    token = csrf(poster, f"/looks/{look_id}/edit")
+    data = {"csrf_token": token, "title": lk["title"], "occasion": lk["occasion"], "style": lk["style"], "confirm": "1",
+            "action": "post", "keep_photo": photos, "item_id": [str(r["id"]) for r in rows], "item_name": [r["name"] for r in rows],
+            "item_url": ["https://shopee.co.th/product/999/888" if r["id"] == item["id"] else r["url"] for r in rows],
+            "item_price": [str(r["price"]) for r in rows], "item_size": [r["size"] for r in rows], "item_fit": [r["fit_note"] for r in rows]}
+    assert poster.post(f"/looks/{look_id}/edit", data=data).status_code == 302
+    row = db(app).execute("SELECT link_status, reject_reason FROM items WHERE id = ?", (item["id"],)).fetchone()
+    assert row["link_status"] == "unchecked" and row["reject_reason"] == ""
 
 
 if __name__ == "__main__":

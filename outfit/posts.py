@@ -132,9 +132,10 @@ def store(form, look_id, status, new_photos):
             link_status = old["link_status"] if same else "unchecked"
             db.execute(
                 "UPDATE items SET name=?, platform=?, url=?, price=?, size=?, fit_note=?, link_status=?, position=?, "
-                "affiliate_url=?, affiliate_source=?, affiliate_error=? WHERE id=?",
+                "affiliate_url=?, affiliate_source=?, affiliate_error=?, reject_reason=? WHERE id=?",
                 (p["name"], p["platform"], p["url"], p["price"], p["size"], p["fit_note"], link_status, pos,
-                 old["affiliate_url"] if same else None, old["affiliate_source"] if same else "", "", old["id"]),
+                 old["affiliate_url"] if same else None, old["affiliate_source"] if same else "", "",
+                 old["reject_reason"] if same else "", old["id"]),  # new link: back in the admin's queue
             )
             kept_ids.add(p["id"])
         else:
