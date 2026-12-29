@@ -121,7 +121,7 @@ The app uses PostgreSQL when `DATABASE_URL` is set, and a SQLite file when it is
 **On Windows**
 
 1. Install PostgreSQL 16 from postgresql.org/download/windows (keep the default port 5432 and remember the password you set for the `postgres` user).
-2. Open **SQL Shell (psql)** from the Start menu, press Enter for the defaults, type your `postgres` password, then:
+2. Easiest: run `python scripts/setup_postgres.py` (it creates the user and database and writes `DATABASE_URL` into `.env`), then skip to step 4. Or by hand: open **SQL Shell (psql)** from the Start menu, press Enter for the defaults, type your `postgres` password, then:
    ```sql
    CREATE USER outfit WITH PASSWORD 'pick-a-password';
    CREATE DATABASE outfit OWNER outfit;
