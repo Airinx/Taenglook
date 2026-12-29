@@ -8,10 +8,12 @@ Short answers for "why did you use X?"
 - **Good libraries for the hard parts:** Werkzeug for scrypt password hashing, Authlib for Google sign-in (OpenID Connect), pyotp for Google Authenticator codes, Pillow for safe photo uploads.
 - **We already use Python** in our stats and data courses, so survey analysis and the website share one language.
 
-## SQLite (database)
-- Zero setup: one file, no database server to install or pay for.
-- Real SQL with foreign keys, so the schema (`schema.sql`) is the same idea as MySQL/PostgreSQL. Moving later only changes `db.py`.
-- WAL mode lets several web workers read while one writes. That's enough for a class project.
+## PostgreSQL (database)
+- **Many people at once:** several web workers can write at the same time without locking each other out, which a single-file database can't do well.
+- **Runs on AWS as a managed service (RDS)** with automatic backups, so posts and accounts aren't lost when the server restarts.
+- **Real constraints:** foreign keys, unique emails and usernames, and CHECK rules on roles and statuses are enforced by the database itself, not only by our code.
+- **Free and standard SQL**, the same as what we learn in class. `outfit/db.py` is the only file that talks to the database.
+- SQLite stays as a fallback when `DATABASE_URL` isn't set, so tests and quick demos need nothing installed.
 
 ## HTML templates + CSS + small vanilla JavaScript (front end)
 - **Server-rendered HTML (Jinja)** loads fast on phones. 95.1% of our survey respondents browse on their phone, so speed on mobile data matters.

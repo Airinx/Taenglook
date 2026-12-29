@@ -5,7 +5,7 @@
 
 A website where people who don't know what to wear can scroll real outfits, filter by occasion and budget, and buy every piece through its shop link. Built from our wireframes (phone + PC), design system and survey (n = 103).
 
-**Stack:** Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · Gunicorn · Docker. Why we chose each one: [docs/WHY_THIS_STACK.md](docs/WHY_THIS_STACK.md).
+**Stack:** Python 3.12 · Flask · PostgreSQL (SQLite fallback) · HTML/CSS/vanilla JS · Gunicorn · Docker. Why we chose each one: [docs/WHY_THIS_STACK.md](docs/WHY_THIS_STACK.md).
 
 ## Project requirements → where they are
 
@@ -63,7 +63,7 @@ git push -u origin main
 The app reads all settings from environment variables (see `.env.example`). On any server you need:
 
 - `APP_ENV=production` and a long random `SECRET_KEY` (the app refuses to start without it)
-- `DATA_DIR` on a **persistent disk**: the SQLite database and photos live there
+- `DATABASE_URL` pointing at PostgreSQL, and `DATA_DIR` on a **persistent disk** for photos (and the SQLite file if you don't use PostgreSQL)
 - HTTPS in front (cookies are HTTPS-only in production)
 
 ### Option A: Render (easiest)
@@ -114,6 +114,27 @@ Update later with `git pull && sudo systemctl restart outfit-ideas`.
 
 If Google shows **redirect_uri_mismatch**, the address in `GOOGLE_REDIRECT_URI` and the one in Google Cloud must match letter for letter (`127.0.0.1` is not the same as `localhost`).
 
+## Database: PostgreSQL
+
+The app uses PostgreSQL when `DATABASE_URL` is set, and a SQLite file when it isn't (handy for tests and quick demos). Tables are created automatically on start.
+
+**On Windows**
+
+1. Install PostgreSQL 16 from postgresql.org/download/windows (keep the default port 5432 and remember the password you set for the `postgres` user).
+2. Open **SQL Shell (psql)** from the Start menu, press Enter for the defaults, type your `postgres` password, then:
+   ```sql
+   CREATE USER outfit WITH PASSWORD 'pick-a-password';
+   CREATE DATABASE outfit OWNER outfit;
+   ```
+3. Add to `.env`: `DATABASE_URL=postgresql://outfit:pick-a-password@localhost:5432/outfit`
+4. `pip install -r requirements.txt`, then `flask --app outfit seed` and `flask --app outfit run`.
+
+To view the data, use **pgAdmin** (installed with PostgreSQL).
+
+**On AWS:** create an RDS PostgreSQL database and set `DATABASE_URL` to its address on the server. With Docker, `docker compose up --build` starts PostgreSQL next to the app.
+
+**Tests on PostgreSQL:** `TEST_DATABASE_URL=postgresql://outfit:...@localhost:5432/outfit_test pytest -q` (that database is wiped by every test).
+
 ## Affiliate links
 
 Posters paste normal product links (short or affiliate links are refused, since Shopee's terms forbid placing other people's affiliate links on our site). The **Shop** button then uses the site's own affiliate link when there is one:
@@ -125,7 +146,7 @@ Clicks are counted in `/go/<id>` either way.
 
 ## Scaling note
 
-SQLite (in WAL mode) is plenty for a class project and a few hundred users with 2–4 Gunicorn workers. To grow, move to PostgreSQL: the SQL is standard and `outfit/db.py` is the only place that opens the database.
+With PostgreSQL the app can run several Gunicorn workers or servers behind a load balancer. Photos are stored on disk in `UPLOAD_DIR`; for several servers, move them to S3.
 
 ## Demo data
 

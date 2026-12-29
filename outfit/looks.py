@@ -101,7 +101,7 @@ def find_looks(filters, limit=48, offset=0, status="live"):
         where.append(f"EXISTS (SELECT 1 FROM items x WHERE x.look_id = l.id AND x.platform IN ({marks}))")
         params.extend(filters["shops"])
     if filters.get("verified"):
-        having.append("verified_count = pieces AND pieces > 0")
+        having.append("SUM(CASE WHEN i.link_status = 'verified' THEN 1 ELSE 0 END) = COUNT(i.id) AND COUNT(i.id) > 0")
     for word in filters.get("words", []):
         like = f"%{word}%"
         where.append(
@@ -117,24 +117,24 @@ def find_looks(filters, limit=48, offset=0, status="live"):
         hi = min(hi or 10**9, filters["max_budget"])
         lo = lo or 0
     if hi is not None:
-        having.append("total BETWEEN ? AND ?")
+        having.append("COALESCE(SUM(i.price), 0) BETWEEN ? AND ?")
 
     order = {"saved": "save_count DESC, l.id DESC", "new": "l.created_at DESC, l.id DESC", "low": "total ASC"}[
         filters.get("sort") if filters.get("sort") in SORTS else "saved"
     ]
-    sql = BASE_SQL + " WHERE " + " AND ".join(where) + " GROUP BY l.id"
+    sql = BASE_SQL + " WHERE " + " AND ".join(where) + " GROUP BY l.id, u.id"
     hparams = []
     if having:
         sql += " HAVING " + " AND ".join(having)
         if hi is not None:
             hparams = [lo, hi]
-    count = query(f"SELECT COUNT(*) AS n FROM ({sql})", params + hparams, one=True)["n"]
+    count = query(f"SELECT COUNT(*) AS n FROM ({sql}) AS found", params + hparams, one=True)["n"]
     rows = query(sql + f" ORDER BY {order} LIMIT ? OFFSET ?", params + hparams + [limit, offset])
     return decorate(rows), count
 
 
 def get_look(look_id, any_status=False):
-    sql = BASE_SQL + " WHERE l.id = ?" + ("" if any_status else " AND l.status = 'live'") + " GROUP BY l.id"
+    sql = BASE_SQL + " WHERE l.id = ?" + ("" if any_status else " AND l.status = 'live'") + " GROUP BY l.id, u.id"
     row = query(sql, (look_id,), one=True)
     if row is None or row["id"] is None:
         return None
@@ -148,7 +148,7 @@ def looks_by_ids(ids):
     if not ids:
         return []
     marks = ",".join("?" * len(ids))
-    rows = query(BASE_SQL + f" WHERE l.id IN ({marks}) AND l.status = 'live' GROUP BY l.id", ids)
+    rows = query(BASE_SQL + f" WHERE l.id IN ({marks}) AND l.status = 'live' GROUP BY l.id, u.id", ids)
     by_id = {r["id"]: r for r in decorate(rows)}
     return [by_id[i] for i in ids if i in by_id]
 

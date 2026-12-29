@@ -146,7 +146,11 @@
   // ---------- compare: keep / drop ----------
   document.querySelectorAll("[data-compare-form]").forEach((form) => {
     const summary = form.querySelector("[data-decision-summary]");
-    const update = () => {
+    const update = (e) => {
+      // Phone cards and the desktop table each have Keep/Drop buttons: keep them in step.
+      const changed = e?.target?.closest?.("[data-decision]");
+      if (changed) form.querySelectorAll(`input[data-decision="${changed.dataset.decision}"][value="${changed.value}"]`)
+        .forEach((r) => (r.checked = true));
       let keep = 0, drop = 0;
       form.querySelectorAll("[data-keep]").forEach((input) => {
         const id = input.dataset.keep;
@@ -215,18 +219,38 @@
     }));
     const input = form.querySelector("[data-photo-input]");
     const previews = form.querySelector("[data-previews]");
-    input?.addEventListener("change", () => {
+    // Picking photos again ADDS to the ones already picked (phones often allow one at a time).
+    let picked = [];
+    const render = () => {
       previews.querySelectorAll("[data-new]").forEach((n) => n.remove());
-      [...input.files].slice(0, 3).forEach((file) => {
+      picked.forEach((file, i) => {
         const fig = document.createElement("figure");
         fig.dataset.new = "1";
         const img = document.createElement("img");
         img.alt = "New photo preview";
         img.src = URL.createObjectURL(file);
-        fig.appendChild(img);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn btn-quiet btn-sm";
+        rm.textContent = "Remove";
+        rm.addEventListener("click", () => { picked.splice(i, 1); sync(); });
+        fig.append(img, rm);
         previews.appendChild(fig);
       });
-      form.querySelector("[data-dropzone]").classList.toggle("has-files", input.files.length > 0);
+      form.querySelector("[data-dropzone]").classList.toggle("has-files", picked.length > 0 || !!previews.querySelector("figure"));
+    };
+    const sync = () => {
+      try {
+        const dt = new DataTransfer();
+        picked.forEach((f) => dt.items.add(f));
+        input.files = dt.files;
+      } catch (_) { /* very old browsers: keep only the last pick */ }
+      render();
+    };
+    input?.addEventListener("change", () => {
+      const kept = previews.querySelectorAll('input[name="keep_photo"]:checked').length;
+      picked = [...picked, ...input.files].slice(0, Math.max(0, 3 - kept));
+      sync();
     });
     refresh();
   });

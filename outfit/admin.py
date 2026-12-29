@@ -36,7 +36,7 @@ def open_reports(limit=None):
                   (SELECT COUNT(*) FROM items i WHERE i.look_id = l.id AND i.link_status IN ('broken','rejected')) AS broken,
                   l.status
            FROM reports r JOIN looks l ON l.id = r.look_id JOIN users u ON u.id = l.user_id
-           WHERE r.status = 'open' GROUP BY l.id ORDER BY n DESC, oldest ASC""" + (f" LIMIT {int(limit)}" if limit else ""))
+           WHERE r.status = 'open' GROUP BY l.id, u.id ORDER BY n DESC, oldest ASC""" + (f" LIMIT {int(limit)}" if limit else ""))
     return [dict(r) for r in rows]
 
 
@@ -121,7 +121,7 @@ def posts():
     status = request.args.get("status", "live")
     if status not in ("live", "hidden", "removed", "draft"):
         status = "live"
-    looks = decorate(query(BASE_SQL + " WHERE l.status = ? GROUP BY l.id ORDER BY l.created_at DESC LIMIT 200", (status,)))
+    looks = decorate(query(BASE_SQL + " WHERE l.status = ? GROUP BY l.id, u.id ORDER BY l.created_at DESC LIMIT 200", (status,)))
     counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM looks GROUP BY status")}
     return render_template("admin/posts.html", looks=looks, status=status, counts=counts,
                            links=pending_links(), )
@@ -191,7 +191,7 @@ def earnings():
     rows = query(
         """SELECT l.id, l.title, u.username, COUNT(c.id) AS clicks, SUM(i.price) AS v
            FROM clicks c JOIN items i ON i.id = c.item_id JOIN looks l ON l.id = c.look_id JOIN users u ON u.id = l.user_id
-           GROUP BY l.id ORDER BY v DESC LIMIT 50""")
+           GROUP BY l.id, u.id ORDER BY v DESC LIMIT 50""")
     looks = [dict(r, total=sim(r["v"]), poster=sim(r["v"], share), site=sim(r["v"], 1 - share)) for r in rows]
     log = query("""SELECT a.*, u.username FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id
                    ORDER BY a.id DESC LIMIT 30""")

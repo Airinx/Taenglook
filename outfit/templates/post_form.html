@@ -19,15 +19,17 @@
       <section aria-labelledby="photos-h">
         <h5 id="photos-h" style="margin-bottom:12px">Photos</h5>
         <label class="dropzone{% if look and look.photos %} has-files{% endif %}" data-dropzone>
-          <input type="file" name="photos" accept="image/jpeg,image/png" multiple data-photo-input aria-describedby="photo-help">
-          <span>{{ icon('camera') }}<span class="strong">Drop a full-body photo</span><br><span class="caption">or click to upload · JPG or PNG · up to 3</span></span>
+          <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-photo-input aria-describedby="photo-help">
+          <span>{{ icon('camera') }}<span class="strong">Add full-body photos</span><br><span class="caption">1 photo is enough · up to 3 · JPG, PNG or WebP</span></span>
         </label>
         {% if errors.photos %}<span class="error-text" style="color:var(--danger);display:block;margin-top:8px">{{ errors.photos }}</span>{% endif %}
         <div class="photo-previews" data-previews>
           {% if look %}{% for p in look.photos %}
             <figure><img src="{{ p }}" alt="Current photo {{ loop.index }}">
-              <label class="check"><input type="checkbox" name="keep_photo" value="{{ p }}" {% if p in form.keep_photos %}checked{% endif %}>Keep</label></figure>
-          {% endfor %}{% endif %}
+              <label class="check"><input type="checkbox" name="keep_photo" value="{{ p }}" {% if p in form.keep_photos %}checked{% endif %}>Keep</label></figure>{% endfor %}{% endif %}
+          {% for p in form.pending_photos or [] %}
+            <figure><img src="{{ p }}" alt="Uploaded photo {{ loop.index }}">
+              <label class="check"><input type="checkbox" name="keep_photo" value="{{ p }}" checked>Keep</label></figure>{% endfor %}
         </div>
         <div class="tips" id="photo-help">
           <div class="strong">Photo tips</div>

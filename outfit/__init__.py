@@ -42,9 +42,11 @@ def create_app(test_config=None):
     app.config.update(
         APP_ENV="production" if production else "development",
         SECRET_KEY=secret or secrets.token_hex(32),
+        # PostgreSQL: postgresql://user:password@host:5432/dbname. Empty = SQLite file below.
+        DATABASE_URL=os.environ.get("DATABASE_URL", ""),
         DATABASE=os.environ.get("DATABASE", str(data_dir / "outfit.db")),
         UPLOAD_DIR=os.environ.get("UPLOAD_DIR", str(data_dir / "uploads")),
-        MAX_CONTENT_LENGTH=16 * 1024 * 1024,
+        MAX_CONTENT_LENGTH=40 * 1024 * 1024,  # up to 3 phone photos
         # Sessions live on the server. Idle timeout slides with each request;
         # the absolute lifetime does not.
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=int(os.environ.get("SESSION_IDLE_MINUTES", 30))),
@@ -60,6 +62,7 @@ def create_app(test_config=None):
         SIM_PURCHASE_RATE=0.05,   # share of shop-link clicks that become a purchase
         SIM_COMMISSION=0.05,      # shop commission on each purchase
         POSTER_SHARE=0.70,        # poster gets 70%, site keeps 30%
+        POLICY_VERSION=1,         # raise this when the poster policy changes: everyone must accept again
         # Static preview build for GitHub Pages (scripts/build_static.py).
         # Lazada Affiliate Open API (automatic link conversion). Shopee is done by hand.
         LAZADA_APP_KEY=os.environ.get("LAZADA_APP_KEY", ""),
@@ -89,9 +92,14 @@ def create_app(test_config=None):
     app.teardown_appcontext(db.close_db)
     from .server_session import purge_expired
 
-    with sqlite3.connect(app.config["DATABASE"]) as conn:
-        conn.execute("PRAGMA journal_mode=WAL")  # lets several Gunicorn workers read while one writes
+    if not db.is_postgres(app.config["DATABASE_URL"]):
+        with sqlite3.connect(app.config["DATABASE"]) as raw:
+            raw.execute("PRAGMA journal_mode=WAL")  # lets several Gunicorn workers read while one writes
+    conn = db.connect(app.config)
+    try:
         purge_expired(conn)
+    finally:
+        conn.close()
 
     @app.get("/healthz")
     def healthz():
@@ -178,7 +186,7 @@ def create_app(test_config=None):
             400: ("Something went wrong", getattr(err, "description", "") or "Please try again."),
             403: ("You can't open this page", "Your account doesn't have access to it."),
             404: ("Page not found", "The look may have been removed by its poster or an admin."),
-            413: ("File too large", "Photos must be under 5 MB each."),
+            413: ("Files too large", "Photos must be under 12 MB each, 40 MB in total."),
         }
         title, body = messages.get(err.code, ("Error", ""))
         return render_template("error.html", title=title, body=body, code=err.code), err.code

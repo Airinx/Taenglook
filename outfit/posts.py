@@ -3,19 +3,20 @@ import secrets
 from pathlib import Path
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
-                   send_from_directory, url_for)
+                   send_from_directory, session, url_for)
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .db import execute, get_db, query
 from .looks import OCCASIONS, SIZES, STYLES, get_look
 from .affiliate import convert_look, is_short_link
-from .security import detect_platform, login_required
+from .security import detect_platform, login_required, safe_next
+from .server_session import ts, utcnow
 
 bp = Blueprint("posts", __name__)
 
 MAX_PHOTOS = 3
 MAX_PIECES = 8
-MAX_PHOTO_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 12 * 1024 * 1024  # phone photos are often 5-10 MB
 
 
 @bp.route("/uploads/<path:name>")
@@ -28,14 +29,14 @@ def save_photo(file_storage):
     strips hidden data such as GPS location from the phone's EXIF."""
     data = file_storage.read()
     if len(data) > MAX_PHOTO_BYTES:
-        raise ValueError("Each photo must be under 5 MB.")
+        raise ValueError("Each photo must be under 12 MB.")
     from io import BytesIO
 
     try:
         img = Image.open(BytesIO(data))
         img = ImageOps.exif_transpose(img).convert("RGB")
     except (UnidentifiedImageError, OSError):
-        raise ValueError("That file isn't a JPG or PNG photo.")
+        raise ValueError("That file isn't a JPG, PNG or WebP photo. On iPhone, set Camera > Formats to Most Compatible.")
     img.thumbnail((1200, 1600))
     name = secrets.token_hex(12) + ".jpg"
     img.save(Path(current_app.config["UPLOAD_DIR"]) / name, "JPEG", quality=85)
@@ -145,8 +146,7 @@ def store(form, look_id, status, new_photos):
     for old_id in set(old_items) - kept_ids:
         db.execute("DELETE FROM items WHERE id = ?", (old_id,))
 
-    existing = [r["path"] for r in db.execute("SELECT path FROM look_photos WHERE look_id = ? ORDER BY position", (look_id,))]
-    keep = [p for p in existing if p in form["keep_photos"]]
+    keep = form["keep_photos"]  # already checked in handle(): this look's photos or this user's pending uploads
     db.execute("DELETE FROM look_photos WHERE look_id = ?", (look_id,))
     for pos, path in enumerate((keep + new_photos)[:MAX_PHOTOS]):
         db.execute("INSERT INTO look_photos (look_id, path, position) VALUES (?, ?, ?)", (look_id, path, pos))
@@ -159,22 +159,33 @@ def handle(look=None):
     posting = request.form.get("action") != "draft"
     files = [f for f in request.files.getlist("photos") if f and f.filename]
     existing = look["photos"] if look else []
-    kept = [p for p in existing if p in form["keep_photos"]]
+    # Photos uploaded on an earlier try of this form (it had an error) are kept,
+    # so nobody has to pick the same photo again.
+    pending = session.get("pending_photos", [])
+    kept = [p for p in existing + pending if p in form["keep_photos"]]
+    kept = list(dict.fromkeys(kept))
     errors = {}
     if len(kept) + len(files) > MAX_PHOTOS:
-        errors["photos"] = f"Up to {MAX_PHOTOS} photos."
-    errors.update(validate(form, posting, len(kept) + len(files)))
-    if errors:
-        return None, form, errors
+        errors["photos"] = f"Up to {MAX_PHOTOS} photos. Untick one to add another."
     new_photos = []
-    try:
-        for f in files:
-            new_photos.append(save_photo(f))
-    except ValueError as e:
-        return None, form, {"photos": str(e)}
+    if not errors:
+        try:
+            for f in files:
+                new_photos.append(save_photo(f))
+        except ValueError as e:
+            errors["photos"] = str(e)
+    errors.update(validate(form, posting, len(kept) + len(new_photos)))
+    if errors:
+        if new_photos:
+            session["pending_photos"] = (pending + new_photos)[-12:]
+        form["keep_photos"] = kept + new_photos
+        form["pending_photos"] = [p for p in form["keep_photos"] if p not in existing]
+        return None, form, errors
+    session.pop("pending_photos", None)
     status = "live" if posting else "draft"
     if look and look["status"] == "hidden":
         status = "hidden"  # an admin hid it; editing must not bring it back by itself
+    form["keep_photos"] = kept
     look_id = store(form, look["id"] if look else None, status, new_photos)
     convert_look(look_id)  # Lazada: automatic. Shopee waits for an admin.
     return look_id, form, {}
@@ -183,18 +194,44 @@ def handle(look=None):
 def blank_form():
     return {"title": "", "occasion": "", "style": "", "sizes": [], "confirm": False,
             "pieces": [{"id": "", "name": "", "url": "", "price": "", "size": "", "fit_note": ""}],
-            "keep_photos": []}
+            "keep_photos": [], "pending_photos": []}
+
+
+def policy_ok():
+    return (g.user["policy_version"] or 0) >= current_app.config["POLICY_VERSION"]
+
+
+@bp.route("/policy")
+def policy():
+    return render_template("policy.html", next=safe_next(request.args.get("next")),
+                           accepted=bool(g.user) and policy_ok(), share=current_app.config["POSTER_SHARE"],
+                           version=current_app.config["POLICY_VERSION"])
+
+
+@bp.route("/policy/accept", methods=["POST"])
+@login_required
+def policy_accept():
+    if request.form.get("agree") != "1":
+        flash("Tick the box to say you agree, or go back to browsing.", "warning")
+        return redirect(url_for("posts.policy", next=request.form.get("next")))
+    execute("UPDATE users SET policy_version = ?, policy_accepted_at = ? WHERE id = ?",
+            (current_app.config["POLICY_VERSION"], ts(utcnow()), g.user["id"]))
+    flash("Thanks! You can post looks now.", "success")
+    return redirect(safe_next(request.form.get("next")) or url_for("posts.new"))
 
 
 @bp.route("/post", methods=["GET", "POST"])
 @login_required
 def new():
+    if not policy_ok():
+        # First post: the member must read and accept how earnings are shared.
+        return redirect(url_for("posts.policy", next=url_for("posts.new")))
     if request.method == "POST":
         look_id, form, errors = handle()
         if look_id:
             if request.form.get("action") == "draft":
                 flash("Draft saved. Only you can see it.", "success")
-                return redirect(url_for("account.me"))
+                return redirect(url_for("account.my_posts"))
             flash("Your look is live. Links show “Not checked yet” until an admin verifies them.", "success")
             return redirect(url_for("main.look", look_id=look_id))
         return render_template("post_form.html", form=form, errors=errors, look=None,
@@ -221,7 +258,7 @@ def edit(look_id):
         if saved_id:
             flash("Look updated.", "success")
             return redirect(url_for("main.look", look_id=look_id) if request.form.get("action") != "draft"
-                            else url_for("account.me"))
+                            else url_for("account.my_posts"))
         return render_template("post_form.html", form=form, errors=errors, look=look,
                                occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
     form = {
@@ -239,4 +276,4 @@ def delete(look_id):
     own_look(look_id)
     execute("DELETE FROM looks WHERE id = ?", (look_id,))
     flash("Look deleted.", "info")
-    return redirect(url_for("account.me"))
+    return redirect(url_for("account.my_posts"))

@@ -1,5 +1,19 @@
 # Local or VPS run: docker compose up --build   then open http://localhost:8000
+# Starts PostgreSQL too. Set POSTGRES_PASSWORD in .env first.
 services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: outfit
+      POSTGRES_USER: outfit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U outfit -d outfit"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
   web:
     build: .
     ports:
@@ -8,9 +22,14 @@ services:
     environment:
       APP_ENV: production
       DATA_DIR: /data
+      DATABASE_URL: postgresql://outfit:${POSTGRES_PASSWORD}@db:5432/outfit
       COOKIE_SECURE: ${COOKIE_SECURE:-0}   # set to 1 once you serve over HTTPS
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      - outfit-data:/data
+      - outfit-data:/data   # uploaded photos
     restart: unless-stopped
 volumes:
+  pg-data:
   outfit-data:

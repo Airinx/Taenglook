@@ -13,6 +13,28 @@
   </div>
   <form method="post" action="{{ url_for('main.compare_save') }}" data-compare-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# Phones: one card per look. Desktop: side-by-side table. #}
+    <div class="compare-cards">
+      {% for l in looks %}
+      <article class="compare-card" data-col="{{ l.id }}">
+        <a class="cc-photo" href="{{ url_for('main.look', look_id=l.id) }}"><img src="{{ l.cover }}" alt="Photo of {{ l.title }}" width="96" height="128" loading="lazy"></a>
+        <div class="cc-body">
+          <a class="cc-title" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a>
+          <div class="cc-price"><span class="price">{{ l.total | baht }}</span>{% if l.total == lowest %}<span class="best">Lowest total</span>{% endif %}</div>
+          <dl class="cc-facts">
+            <div><dt>Pieces</dt><dd>{{ l.pieces }}</dd></div>
+            <div><dt>Sizes</dt><dd>{{ l.size_label }}</dd></div>
+            <div><dt>Verified</dt><dd>{{ l.verified_count }}/{{ l.pieces }}</dd></div>
+            <div class="wide"><dt>Shops</dt><dd>{{ l.platform_list | join(', ') }}</dd></div>
+          </dl>
+          <div class="segmented segmented-sm" role="radiogroup" aria-label="Keep or drop {{ l.title }}">
+            <label><input type="radio" name="m{{ l.id }}" value="keep" data-decision="{{ l.id }}" checked><span>Keep</span></label>
+            <label><input type="radio" name="m{{ l.id }}" value="drop" data-decision="{{ l.id }}"><span>Drop</span></label>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
     <div class="compare-scroll">
       <table class="compare">
         <thead>
@@ -38,7 +60,7 @@
     </div>
     <div class="savebar">
       <span class="strong" data-decision-summary aria-live="polite">Keeping {{ looks | length }} · dropping 0</span>
-      <button class="btn btn-primary" type="submit" data-needs-login>Save kept looks</button>
+      <button class="btn btn-primary" type="submit" data-needs-login>{% if g.user %}Save kept looks{% else %}Log in to save{% endif %}</button>
     </div>
   </form>
 </div>

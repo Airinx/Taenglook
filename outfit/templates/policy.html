@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Poster policy · Outfit ideas{% endblock %}
+{% block content %}
+{% set poster = (share * 100) | round | int %}
+{% set site = 100 - poster %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head" style="display:block">
+    <div class="eyebrow">Before you post · version {{ version }}</div>
+    <h1>How posting and earnings work</h1>
+    <p class="muted" style="margin-top:8px">Please read this before your first post. It explains how shop links work here and how we share the money they make.</p>
+  </div>
+
+  <section class="panel policy">
+    <h5>1. Your links become our affiliate links</h5>
+    <p>Paste the normal product link (open the item in the shop app and copy its address). When you post, we change it into Outfit ideas' own affiliate link. Short or affiliate links from your own account are not allowed, because the shops' rules don't let us place other people's affiliate links on our site.</p>
+
+    <h5>2. How the commission is split</h5>
+    <div class="split" role="img" aria-label="{{ poster }} percent to the poster, {{ site }} percent to Outfit ideas">
+      <div style="flex:{{ poster }}"><span class="strong">{{ poster }}%</span> you, the poster</div>
+      <div style="flex:{{ site }}"><span class="strong">{{ site }}%</span> Outfit ideas</div>
+    </div>
+    <p>When someone taps a shop link on your look and buys, the shop pays us a commission. You get {{ poster }}% of it; we keep {{ site }}% to run the site (hosting, checking links, moderation).</p>
+
+    <h5>3. Only real, completed orders count</h5>
+    <ul>
+      <li>Earnings count only after the shop confirms the order. If an order is cancelled, returned or refunded, its commission is removed.</li>
+      <li>The shop decides its commission rate and may change it. We pass on what the shop actually pays us.</li>
+      <li>Numbers on <em>My page</em> are estimates until the shop pays us.</li>
+    </ul>
+
+    <h5>4. Things that end your earnings</h5>
+    <ul>
+      <li>Buying through your own look's links, asking friends to buy just to earn, or any fake order.</li>
+      <li>Photos that aren't yours, or links that don't go to the item in the photo.</li>
+    </ul>
+    <p>If we find these, we can hide the look, cancel its earnings and close the account.</p>
+
+    <h5>5. Getting paid</h5>
+    <p>Add your payout account on <em>Edit profile</em>. We pay your share after the shop pays us. Shops usually take one to two months. During the class project, earnings shown are demo numbers and no money is paid.</p>
+
+    <h5>6. Changes</h5>
+    <p>If this policy changes, we'll ask you to read and accept it again before your next post. You can delete your looks at any time from <em>My posts</em>.</p>
+  </section>
+
+  {% if g.user and not accepted %}
+  <form method="post" action="{{ url_for('posts.policy_accept') }}" class="panel" style="margin-top:16px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    <label class="check" style="margin-bottom:16px"><input type="checkbox" name="agree" value="1" required>I've read this and I agree to the {{ poster }}/{{ site }} commission split and these rules.</label>
+    <div class="row-gap" style="gap:8px">
+      <button class="btn btn-primary" type="submit">Agree and continue</button>
+      <a class="btn btn-quiet" href="{{ url_for('main.feed') }}">Not now</a>
+    </div>
+  </form>
+  {% elif accepted %}
+    <p class="status-banner" style="margin-top:16px">{{ icon('verified') }} You accepted this policy. <a href="{{ url_for('posts.new') }}">Post a look</a></p>
+  {% else %}
+    <p class="muted" style="margin-top:16px"><a href="{{ url_for('auth.login', next=url_for('posts.policy')) }}">Log in</a> to accept and start posting.</p>
+  {% endif %}
+</div>
+{% endblock %}

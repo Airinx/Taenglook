@@ -193,7 +193,7 @@ def compare_save():
     kept = [int(x) for x in request.form.getlist("keep") if x.isdigit()][:4]
     for look_id in kept:
         if query("SELECT 1 FROM looks WHERE id = ? AND status = 'live'", (look_id,), one=True):
-            execute("INSERT OR IGNORE INTO saves (user_id, look_id) VALUES (?, ?)", (g.user["id"], look_id))
+            execute("INSERT INTO saves (user_id, look_id) VALUES (?, ?) ON CONFLICT DO NOTHING", (g.user["id"], look_id))
     session.pop("swipe", None)
     flash(f"Saved {len(kept)} look{'s' if len(kept) != 1 else ''}.", "success")
     return redirect(url_for("main.saved"))
@@ -212,8 +212,7 @@ def swipe_start():
 
 
 @bp.route("/swipe/deck")
-@login_required
-def swipe_deck():
+def swipe_deck():  # guests can swipe too; saving needs an account
     occasion = request.args.get("occasion")
     if occasion not in OCCASIONS:
         return redirect(url_for("main.swipe_start"))
@@ -236,7 +235,6 @@ def swipe_deck():
 
 
 @bp.route("/api/swipe", methods=["POST"])
-@login_required
 def swipe_api():
     data = request.get_json(silent=True) or {}
     action = data.get("action")

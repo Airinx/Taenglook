@@ -17,7 +17,6 @@ this module replaces it:
 import hashlib
 import json
 import secrets
-import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from flask.sessions import SessionInterface, SessionMixin
@@ -61,13 +60,13 @@ class ServerSession(CallbackDict, SessionMixin):
         self.modified = True
 
 
-class SQLiteSessionInterface(SessionInterface):
+class DBSessionInterface(SessionInterface):
     cookie_name = "oi_sid"
 
     def _connect(self, app):
-        conn = sqlite3.connect(app.config["DATABASE"])
-        conn.row_factory = sqlite3.Row
-        return conn
+        from .db import connect
+
+        return connect(app.config)
 
     def open_session(self, app, request):
         sid = request.cookies.get(self.cookie_name)
@@ -168,3 +167,6 @@ def purge_expired(conn):
     cutoff = ts(utcnow() - timedelta(days=1))
     conn.execute("DELETE FROM sessions WHERE expires_at < ?", (cutoff,))
     conn.commit()
+
+
+SQLiteSessionInterface = DBSessionInterface  # old name

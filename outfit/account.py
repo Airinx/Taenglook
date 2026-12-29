@@ -26,7 +26,7 @@ def earnings(value):
 def me():
     uid = g.user["id"]
     month_ago = ts(utcnow() - timedelta(days=30))
-    posts = decorate(query(BASE_SQL + " WHERE l.user_id = ? AND l.status != 'removed' GROUP BY l.id ORDER BY l.created_at DESC", (uid,)))
+    posts = decorate(query(BASE_SQL + " WHERE l.user_id = ? AND l.status != 'removed' GROUP BY l.id, u.id ORDER BY l.created_at DESC", (uid,)))
     per_look = {r["look_id"]: dict(r) for r in query(
         """SELECT c.look_id, COUNT(*) AS clicks, SUM(i.price) AS value,
                   SUM(CASE WHEN c.created_at >= ? THEN i.price ELSE 0 END) AS value_30
@@ -53,7 +53,7 @@ def me():
 
     days = []
     daily = {r["d"]: r["v"] for r in query(
-        """SELECT date(c.created_at) AS d, SUM(i.price) AS v FROM clicks c JOIN items i ON i.id = c.item_id
+        """SELECT substr(c.created_at, 1, 10) AS d, SUM(i.price) AS v FROM clicks c JOIN items i ON i.id = c.item_id
            JOIN looks l ON l.id = c.look_id WHERE l.user_id = ? AND c.created_at >= ? GROUP BY d""", (uid, month_ago))}
     today = utcnow().date()
     for back in range(29, -1, -1):
@@ -67,6 +67,22 @@ def me():
         drafts=sum(1 for p in posts if p["status"] == "draft"), days=days, peak=peak,
         poster_share=int(current_app.config["POSTER_SHARE"] * 100),
     )
+
+
+@bp.route("/posts")
+@login_required
+def my_posts():
+    """Every look the member posted (drafts too), with Edit and Delete."""
+    status = request.args.get("status", "all")
+    sql = BASE_SQL + " WHERE l.user_id = ? AND l.status != 'removed'"
+    params = [g.user["id"]]
+    if status in ("live", "draft", "hidden"):
+        sql += " AND l.status = ?"
+        params.append(status)
+    posts = decorate(query(sql + " GROUP BY l.id, u.id ORDER BY l.updated_at DESC, l.id DESC", params))
+    counts = {r["status"]: r["n"] for r in query(
+        "SELECT status, COUNT(*) AS n FROM looks WHERE user_id = ? AND status != 'removed' GROUP BY status", (g.user["id"],))}
+    return render_template("my_posts.html", posts=posts, counts=counts, status=status)
 
 
 @bp.route("/profile", methods=["GET", "POST"])

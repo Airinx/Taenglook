@@ -4,22 +4,44 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import sqlite3
+import os
 from datetime import timedelta
 
 import pyotp
 import pytest
 
 from outfit import create_app
+from outfit.db import connect
 from outfit.seed import run_seed
+
+# Run the same tests against PostgreSQL with:
+#   TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/outfit_test pytest -q
+# (that database is wiped before every test). Without it, tests use SQLite.
+PG_URL = os.environ.get("TEST_DATABASE_URL", "")
+
+
+def make_app(tmp_path, **extra):
+    if PG_URL:
+        import psycopg
+
+        with psycopg.connect(PG_URL, autocommit=True) as c:
+            c.execute("DROP SCHEMA public CASCADE")
+            c.execute("CREATE SCHEMA public")
+    os.environ.pop("DATABASE_URL", None)
+    config = {"DATABASE": str(tmp_path / "test.db"), "DATABASE_URL": PG_URL,
+              "UPLOAD_DIR": str(tmp_path / "up"), "TESTING": True,
+              # ignore keys from a developer's .env so tests behave the same everywhere
+              "GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": "", "GOOGLE_REDIRECT_URI": "",
+              "LAZADA_APP_KEY": "", "LAZADA_APP_SECRET": "", "LAZADA_USER_TOKEN": "", "TWO_STEP": False, **extra}
+    app = create_app(config)
+    run_seed(app.config["DATABASE"], upload_dir=app.config["UPLOAD_DIR"], database_url=PG_URL)
+    return app
 from outfit.server_session import ts, utcnow
 
 
 @pytest.fixture()
 def app(tmp_path):
-    app = create_app({"DATABASE": str(tmp_path / "test.db"), "UPLOAD_DIR": str(tmp_path / "up"), "TESTING": True})
-    run_seed(app.config["DATABASE"], upload_dir=app.config["UPLOAD_DIR"])
-    return app
+    return make_app(tmp_path)
 
 
 @pytest.fixture()
@@ -38,9 +60,7 @@ def login(client, email="mint@outfitideas.test", password="Member1234"):
 
 
 def db(app):
-    conn = sqlite3.connect(app.config["DATABASE"])
-    conn.row_factory = sqlite3.Row
-    return conn
+    return connect(app.config)
 
 
 # ------------------------------------------------------------ passwords
@@ -200,11 +220,8 @@ def test_google_button_shows_and_explains_when_not_set_up(client):
 
 @pytest.fixture()
 def google_app(tmp_path):
-    app = create_app({"DATABASE": str(tmp_path / "g.db"), "UPLOAD_DIR": str(tmp_path / "up"), "TESTING": True,
-                      "GOOGLE_CLIENT_ID": "test-id", "GOOGLE_CLIENT_SECRET": "test-secret",
-                      "GOOGLE_REDIRECT_URI": "http://localhost/login/google/callback"})
-    run_seed(app.config["DATABASE"], upload_dir=app.config["UPLOAD_DIR"])
-    return app
+    return make_app(tmp_path, GOOGLE_CLIENT_ID="test-id", GOOGLE_CLIENT_SECRET="test-secret",
+                    GOOGLE_REDIRECT_URI="http://localhost/login/google/callback")
 
 
 def fake_google(monkeypatch, info):
@@ -347,6 +364,96 @@ def test_lazada_failure_does_not_block_posting(app, monkeypatch):
     assert r.status_code == 302
     row = db(app).execute("SELECT affiliate_url, affiliate_error FROM items WHERE name = 'Skirt'").fetchone()
     assert row["affiliate_url"] is None and "Lazada" in row["affiliate_error"]
+
+
+# ------------------------------------------------------------ list from the team (Dec 29)
+def signup(client, email="poster@x.test", username="poster1"):
+    token = csrf(client, "/signup")
+    client.post("/signup", data={"email": email, "username": username, "display_name": "Poster",
+                                 "password": "Secret123", "confirm": "Secret123", "csrf_token": token})
+
+
+def tiny_jpeg():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (300, 400), (120, 90, 60)).save(buf, "JPEG")
+    buf.seek(0)
+    return buf
+
+
+def post_data(token, **extra):
+    data = {"csrf_token": token, "title": "One photo look", "occasion": "Date", "style": "Minimal", "sizes": "M",
+            "item_id": "", "item_name": "Shirt", "item_url": "https://shopee.co.th/product/1/2", "item_price": "250",
+            "item_size": "M", "item_fit": "", "confirm": "1", "action": "post"}
+    data.update(extra)
+    return data
+
+
+def test_new_member_must_accept_policy_before_first_post(app, client):
+    signup(client)
+    r = client.get("/post")
+    assert r.status_code == 302 and "/policy" in r.headers["Location"]
+    page = client.get("/policy?next=/post").get_data(as_text=True)
+    assert "70%" in page and "30%" in page and "Agree and continue" in page
+    token = csrf(client, "/policy")
+    client.post("/policy/accept", data={"csrf_token": token, "next": "/post"})  # box not ticked
+    assert client.get("/post").status_code == 302
+    r = client.post("/policy/accept", data={"csrf_token": token, "next": "/post", "agree": "1"})
+    assert r.headers["Location"].endswith("/post")
+    assert client.get("/post").status_code == 200
+
+
+def test_one_photo_is_enough_to_post(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token), "photos": (tiny_jpeg(), "a.jpg")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 302 and "/looks/" in r.headers["Location"]
+
+
+def test_photo_is_kept_when_the_form_has_an_error(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, title=""), "photos": (tiny_jpeg(), "a.jpg")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400
+    kept = re.search(r'name="keep_photo" value="([^"]+)" checked', r.get_data(as_text=True)).group(1)
+    r = client.post("/post", data={**post_data(token), "keep_photo": kept})  # no new file this time
+    assert r.status_code == 302
+    look_id = int(r.headers["Location"].rsplit("/", 1)[1])
+    assert db(app).execute("SELECT path FROM look_photos WHERE look_id = ?", (look_id,)).fetchone()[0] == kept
+
+
+def test_cannot_keep_someone_elses_photo(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token), "keep_photo": "/uploads/seed/look1_0.svg"})
+    assert r.status_code == 400  # not this member's photo, so there are no photos
+
+
+def test_my_posts_page_lists_edit_and_delete(app, client):
+    login(client)
+    page = client.get("/me/posts").get_data(as_text=True)
+    look_id = db(app).execute(
+        "SELECT l.id FROM looks l JOIN users u ON u.id = l.user_id WHERE u.email = 'mint@outfitideas.test' LIMIT 1").fetchone()[0]
+    assert f"/looks/{look_id}/edit" in page and f"/looks/{look_id}/delete" in page
+    token = csrf(client, "/me/posts")
+    r = client.post(f"/looks/{look_id}/delete", data={"csrf_token": token})
+    assert r.headers["Location"].endswith("/me/posts")
+    assert db(app).execute("SELECT COUNT(*) FROM looks WHERE id = ?", (look_id,)).fetchone()[0] == 0
+
+
+def test_guest_can_swipe_but_must_log_in_to_save(app, client):
+    r = client.get("/swipe/deck?occasion=Date")
+    assert r.status_code == 200
+    look_id = db(app).execute("SELECT id FROM looks WHERE occasion = 'Date' LIMIT 1").fetchone()[0]
+    token = csrf(client, "/swipe")
+    r = client.post("/api/swipe", json={"action": "like", "look_id": look_id}, headers={"X-CSRF-Token": token})
+    assert r.status_code == 200 and r.get_json()["liked"][0]["id"] == look_id
+    assert "Log in to save" in client.get(f"/compare?ids={look_id},{look_id + 1}&from=swipe").get_data(as_text=True)
+    r = client.post("/compare/save", data={"csrf_token": token, "keep": str(look_id)})
+    assert r.status_code == 302 and "/login" in r.headers["Location"]
 
 
 if __name__ == "__main__":

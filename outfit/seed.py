@@ -6,7 +6,6 @@ All shop links are demo links and all earnings are simulated.
 """
 import os
 import random
-import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
@@ -14,6 +13,7 @@ import click
 from flask import current_app
 from flask.cli import with_appcontext
 
+from .db import connect
 from .security import hash_password
 from .server_session import ts, utcnow
 
@@ -136,13 +136,11 @@ def figure_svg(bg, top, bottom, shape, seed):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">' + "".join(parts) + "</svg>"
 
 
-def run_seed(db_path, reset=False, upload_dir=None):
+def run_seed(db_path, reset=False, upload_dir=None, database_url=""):
     # Demo photos go next to uploaded photos, on the persistent disk.
     seed_dir = Path(upload_dir or Path(db_path).parent / "uploads") / "seed"
     seed_dir.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
+    conn = connect({"DATABASE": db_path, "DATABASE_URL": database_url or os.environ.get("DATABASE_URL", "")})
     if reset:
         for table in ("audit_log", "reports", "clicks", "saves", "items", "look_photos", "looks", "sessions", "users"):
             conn.execute(f"DELETE FROM {table}")
@@ -156,7 +154,7 @@ def run_seed(db_path, reset=False, upload_dir=None):
     ids = {}
     for email, username, name, role, bio in USERS:
         cur = conn.execute(
-            "INSERT INTO users (email, username, display_name, bio, role, password_hash, email_verified) VALUES (?, ?, ?, ?, ?, ?, 1)",
+            "INSERT INTO users (email, username, display_name, bio, role, password_hash, email_verified, policy_version) VALUES (?, ?, ?, ?, ?, ?, 1, 1)",
             (email, username, name, bio, role, hash_password(admin_pw if role == "admin" else member_pw)),
         )
         ids[username] = cur.lastrowid
@@ -198,7 +196,7 @@ def run_seed(db_path, reset=False, upload_dir=None):
                      (it["id"], it["look_id"], rnd.choice(members + [None, None]), ts(when)))
     for uid in members:
         for lid in rnd.sample(look_ids, 9):
-            conn.execute("INSERT OR IGNORE INTO saves (user_id, look_id, created_at) VALUES (?, ?, ?)",
+            conn.execute("INSERT INTO saves (user_id, look_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
                          (uid, lid, ts(now - timedelta(days=rnd.random() * 30))))
 
     # One broken link and a few open reports for the admin to handle.
@@ -222,11 +220,12 @@ def run_seed(db_path, reset=False, upload_dir=None):
 @click.option("--reset", is_flag=True, help="Delete all data first.")
 @with_appcontext
 def seed_command(reset):
-    result = run_seed(current_app.config["DATABASE"], reset=reset, upload_dir=current_app.config["UPLOAD_DIR"])
+    result = run_seed(current_app.config["DATABASE"], reset=reset, upload_dir=current_app.config["UPLOAD_DIR"],
+                      database_url=current_app.config["DATABASE_URL"])
     if result is None:
         click.echo("The database already has users. Run `flask --app outfit seed --reset` to start over.")
         return
     admin_pw, member_pw = result
     click.echo("Demo data added.")
-    click.echo(f"  Admin:   admin@outfitideas.test / {admin_pw}  (must turn on 2-step verification at first log-in)")
+    click.echo(f"  Admin:   admin@outfitideas.test / {admin_pw}")
     click.echo(f"  Members: mint@outfitideas.test, kaew@outfitideas.test, pp@outfitideas.test ... / {member_pw}")

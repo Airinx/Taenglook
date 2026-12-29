@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My posts · Outfit ideas{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:960px">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Account</div>
+      <h1>My posts</h1>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('posts.new') }}">{{ icon('plus') }}Post a look</a>
+  </div>
+
+  {% set total = counts.values() | sum %}
+  <nav class="tabs chips" style="margin-bottom:16px" aria-label="Filter posts">
+    {% for key, label in [('all', 'All'), ('live', 'Live'), ('draft', 'Drafts'), ('hidden', 'Hidden by admin')] %}
+      {% set n = total if key == 'all' else counts.get(key, 0) %}
+      {% if key == 'all' or n %}
+      <a class="chip{% if status == key %} on{% endif %}" href="{{ url_for('account.my_posts', status=key) }}">{{ label }} · {{ n }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  {% if posts %}
+  <div class="my-posts">
+    {% for p in posts %}
+    <article class="my-post">
+      <a class="mp-photo" href="{{ url_for('main.look', look_id=p.id) if p.status == 'live' else url_for('posts.edit', look_id=p.id) }}">
+        {% if p.cover %}<img src="{{ p.cover }}" alt="Photo of {{ p.title }}" width="88" height="117" loading="lazy">{% else %}<span class="mp-nophoto">{{ icon('camera') }}</span>{% endif %}
+      </a>
+      <div class="mp-body">
+        <div class="mp-top">
+          <span class="strong">{{ p.title }}</span>
+          {% if p.status == 'live' %}<span class="badge verified">Live</span>
+          {% elif p.status == 'draft' %}<span class="badge sim">Draft</span>
+          {% else %}<span class="badge warning">Hidden by admin</span>{% endif %}
+        </div>
+        <p class="caption" style="margin:4px 0 10px">{{ p.occasion }} · {{ p.pieces }} piece{{ 's' if p.pieces != 1 }} · {{ p.total | baht }} · {{ p.save_count }} save{{ 's' if p.save_count != 1 }}</p>
+        <div class="row-gap" style="gap:8px">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('posts.edit', look_id=p.id) }}">{{ icon('edit') }}Edit</a>
+          <form method="post" action="{{ url_for('posts.delete', look_id=p.id) }}" data-confirm="Delete “{{ p.title }}”? This can't be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-quiet btn-sm" type="submit" style="color:var(--danger)">{{ icon('trash') }}Delete</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty"><h3>{{ 'No posts yet' if status == 'all' else 'Nothing here' }}</h3>
+      <p class="muted">Share an outfit with its shop links.</p>
+      <a class="btn btn-primary" href="{{ url_for('posts.new') }}">Post a look</a></div>
+  {% endif %}
+</div>
+{% endblock %}

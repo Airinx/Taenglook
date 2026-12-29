@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS users (
     totp_secret     TEXT,                 -- Google Authenticator secret (2FA)
     totp_enabled    INTEGER NOT NULL DEFAULT 0,
     payout_account  TEXT NOT NULL DEFAULT '',
+    policy_version  INTEGER NOT NULL DEFAULT 0,   -- poster policy the member accepted (0 = not yet)
+    policy_accepted_at TEXT,
     failed_logins   INTEGER NOT NULL DEFAULT 0,
     locked_until    TEXT,
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
