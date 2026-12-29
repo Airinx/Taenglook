@@ -135,6 +135,22 @@ To view the data, use **pgAdmin** (installed with PostgreSQL).
 
 **Tests on PostgreSQL:** `TEST_DATABASE_URL=postgresql://outfit:...@localhost:5432/outfit_test pytest -q` (that database is wiped by every test).
 
+## AWS (EC2) with HTTPS
+
+On an Amazon Linux 2023 EC2 instance (t3.micro is enough):
+
+```bash
+sudo dnf install -y docker git && sudo systemctl enable --now docker
+# docker compose plugin: https://docs.docker.com/compose/install/linux/
+git clone https://github.com/Airinx/outfit-ideas && cd outfit-ideas
+printf 'SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\nDOMAIN=1-2-3-4.sslip.io\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+Open ports 80 and 443 in the security group. `1-2-3-4.sslip.io` is a free name that points at IP 1.2.3.4; an Elastic IP keeps it from changing. Add `https://DOMAIN/login/google/callback` to the Google OAuth client and put `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env` for Google sign-in.
+
+Update later: `git pull && sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build`
+
 ## Affiliate links
 
 Posters paste normal product links (short or affiliate links are refused, since Shopee's terms forbid placing other people's affiliate links on our site). The **Shop** button then uses the site's own affiliate link when there is one:

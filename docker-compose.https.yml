@@ -1,0 +1,26 @@
+# HTTPS on a server with a domain name (AWS EC2 etc.):
+#   1. In .env set DOMAIN=your.domain (a free one: 1-2-3-4.sslip.io for IP 1.2.3.4)
+#   2. Open ports 80 and 443 in the server's firewall / security group
+#   3. sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+  web:
+    environment:
+      COOKIE_SECURE: "1"
+      GOOGLE_REDIRECT_URI: https://${DOMAIN}/login/google/callback
+volumes:
+  caddy-data:
+  caddy-config:
