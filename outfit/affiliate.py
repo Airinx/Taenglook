@@ -198,7 +198,7 @@ def lazada_product_id(url):
     """Item id from a Lazada product link: .../products/pdp-i5133454218-s21678241506.html"""
     if not host_matches(url or "", ("lazada.co.th",)):
         return None
-    m = re.search(r"-i(\d{5,})(?:-s\d+)?(?:\.html)?", urlparse(url.strip()).path)
+    m = re.search(r"[-/]i(\d{5,})(?:-s\d+)?", urlparse(url.strip()).path)
     return m.group(1) if m else None
 
 

@@ -562,6 +562,8 @@ def test_lazada_product_id_from_links():
     from outfit.affiliate import lazada_product_id
     assert lazada_product_id("https://www.lazada.co.th/products/pdp-i5133454218-s21678241506.html?c=&x=1") == "5133454218"
     assert lazada_product_id("https://www.lazada.co.th/products/some-shirt-i123456789-s987.html") == "123456789"
+    assert lazada_product_id("https://www.lazada.co.th/products/i5877983218-s25053452624.html") == "5877983218"
+    assert lazada_product_id("https://www.lazada.co.th/products/i5877983218-s250534") == "5877983218"  # cut link
     assert lazada_product_id("https://shopee.co.th/product/1/2") is None
     assert lazada_product_id("https://evil.example/products/pdp-i5133454218-s1.html") is None
 
