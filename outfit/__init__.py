@@ -238,4 +238,35 @@ def create_app(test_config=None):
         click.echo(f"Links trimmed: {fixed}")
         for b in broken:
             click.echo(f"  can't repair (paste the link again): {b}")
+
+    @app.cli.command("make-admin")
+    @click.argument("email")
+    def make_admin_command(email):
+        """Give an existing account the admin role."""
+        from .db import execute, get_db, query
+
+        user = query("SELECT id, role FROM users WHERE lower(email) = lower(?)", (email,), one=True)
+        if not user:
+            click.echo(f"No account with {email}. Sign in on the site once, then run this again.")
+            raise SystemExit(1)
+        execute("UPDATE users SET role = 'admin' WHERE id = ?", (user["id"],))
+        get_db().commit()
+        click.echo(f"{email} is now an admin.")
+
+    @app.cli.command("lock-demo-accounts")
+    def lock_demo_accounts_command():
+        """Give every seeded @outfitideas.test account a random, unknown password and the member role."""
+        import secrets
+
+        from .db import execute, get_db, query
+        from .security import hash_password
+
+        rows = query("SELECT id, email FROM users WHERE email LIKE ?", ("%@outfitideas.test",))
+        for r in rows:
+            execute(
+                "UPDATE users SET password_hash = ?, role = 'member' WHERE id = ?",
+                (hash_password(secrets.token_urlsafe(32)), r["id"]),
+            )
+        get_db().commit()
+        click.echo(f"Demo accounts locked: {len(rows)}")
     return app
