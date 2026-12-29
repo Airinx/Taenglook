@@ -151,6 +151,9 @@ def create_app(test_config=None):
         return resp
 
     app.jinja_env.globals["two_step_on"] = lambda: app.config["TWO_STEP"]
+    from . import i18n
+
+    i18n.init_app(app)
     app.jinja_env.globals["csrf_token"] = csrf_token  # also visible inside imported macros
 
     @app.context_processor

@@ -661,5 +661,23 @@ def test_repair_links_trims_cut_lazada_links(app):
     assert db(app).execute("SELECT url FROM items WHERE id = ?", (item,)).fetchone()[0] == "https://www.lazada.co.th/products/pdp-i16349790620.html"
 
 
+
+def test_thai_and_english_switch(app, client):
+    page = client.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)
+    assert "Discover" in page and "Taenglook" in page
+    r = client.get("/lang/th?next=/swipe")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/swipe")
+    page = client.get("/").get_data(as_text=True)
+    assert '<html lang="th">' in page and "ค้นหาลุค" in page and "ทางการ / งานแต่ง" in page
+    look = client.get("/looks/1").get_data(as_text=True)
+    assert "Soft beige wedding guest" in look          # what people typed stays as typed
+    client.get("/lang/en?next=/")
+    assert "ค้นหาลุค" not in client.get("/").get_data(as_text=True)
+
+
+def test_thai_browser_gets_thai_by_default(client):
+    assert '<html lang="th">' in client.get("/", headers={"Accept-Language": "th-TH,th;q=0.9"}).get_data(as_text=True)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

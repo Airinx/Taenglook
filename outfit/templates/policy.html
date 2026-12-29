@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Poster policy · Outfit ideas{% endblock %}
+{% block title %}Poster policy · Taenglook{% endblock %}
 {% block content %}
 {% set poster = (share * 100) | round | int %}
 {% set site = 100 - poster %}
@@ -13,12 +13,12 @@
 
   <section class="panel policy">
     <h5>1. Your links become our affiliate links</h5>
-    <p>Paste the normal product link (open the item in the shop app and copy its address). When you post, we change it into Outfit ideas' own affiliate link. Short or affiliate links from your own account are not allowed, because the shops' rules don't let us place other people's affiliate links on our site.</p>
+    <p>Paste the normal product link (open the item in the shop app and copy its address). When you post, we change it into Taenglook' own affiliate link. Short or affiliate links from your own account are not allowed, because the shops' rules don't let us place other people's affiliate links on our site.</p>
 
     <h5>2. How the commission is split</h5>
-    <div class="split" role="img" aria-label="{{ poster }} percent to the poster, {{ site }} percent to Outfit ideas">
+    <div class="split" role="img" aria-label="{{ poster }} percent to the poster, {{ site }} percent to Taenglook">
       <div style="flex:{{ poster }}"><span class="strong">{{ poster }}%</span> you, the poster</div>
-      <div style="flex:{{ site }}"><span class="strong">{{ site }}%</span> Outfit ideas</div>
+      <div style="flex:{{ site }}"><span class="strong">{{ site }}%</span> Taenglook</div>
     </div>
     <p>When someone taps a shop link on your look and buys, the shop pays us a commission. You get {{ poster }}% of it; we keep {{ site }}% to run the site (hosting, checking links, moderation).</p>
 

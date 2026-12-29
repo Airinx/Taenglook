@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}Outfit ideas{% endblock %}</title>
+  <title>{% block title %}Taenglook{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script type="application/json" id="i18n">{{ (js_i18n() if current_lang() == 'th' else '{}') | safe }}</script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
@@ -21,9 +22,9 @@
 {% endif %}
 <header class="topbar">
   <div class="wrap">
-    <a class="logo" href="{{ url_for('main.feed') }}">Outfit ideas</a>
+    <a class="logo" href="{{ url_for('main.feed') }}">Taenglook</a>
     <nav class="topnav" aria-label="Main">
-      <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>Feed</a>
+      <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>Discover</a>
       <a href="{{ url_for('main.swipe_start') }}" {% if path.startswith('/swipe') %}aria-current="page"{% endif %}>Swipe to choose</a>
       <a href="{{ url_for('main.saved') }}" {% if path.startswith('/saved') or path.startswith('/compare') %}aria-current="page"{% endif %}>Saved</a>
       {% if role == 'admin' %}<a href="{{ url_for('admin.overview') }}" {% if path.startswith('/admin') %}aria-current="page"{% endif %}>Admin</a>{% endif %}
@@ -36,6 +37,8 @@
       </label>
     </form>
     <div class="actions">
+      {% set other = 'en' if current_lang() == 'th' else 'th' %}
+      <a class="lang-toggle" href="{{ url_for('set_lang', code=other, next=request.full_path) }}" lang="{{ other }}" aria-label="{{ 'Switch to English' if other == 'en' else 'เปลี่ยนเป็นภาษาไทย' }}">{{ 'EN' if other == 'en' else 'ไทย' }}</a>
       {% if current_user %}
         <a class="btn btn-primary btn-sm desktop-post" href="{{ url_for('posts.new') }}">{{ icon('plus') }} Post a look</a>
         <details class="menu">
@@ -82,7 +85,7 @@
 
 <footer class="footer">
   <div class="wrap row-gap">
-    <span>Outfit ideas · a student project by KamLangSang Studio</span>
+    <span>Taenglook · a student project by KamLangSang Studio</span>
     <span class="spacer"></span>
     <a href="{{ url_for('posts.policy') }}">Poster policy</a>
     <span>Shop links and earnings shown here are demo data.</span>
@@ -90,7 +93,7 @@
 </footer>
 
 <nav class="bottomnav" aria-label="Main">
-  <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>{{ icon('home') }}Feed</a>
+  <a href="{{ url_for('main.feed') }}" {% if path == '/' or path.startswith('/looks') %}aria-current="page"{% endif %}>{{ icon('home') }}Discover</a>
   <a href="{{ url_for('main.swipe_start') }}" {% if path.startswith('/swipe') %}aria-current="page"{% endif %}>{{ icon('swipe') }}Swipe</a>
   <a class="post-btn" href="{{ url_for('posts.new') }}" {% if path.startswith('/post') %}aria-current="page"{% endif %}><span class="plus">{{ icon('plus') }}</span>Post</a>
   <a href="{{ url_for('main.saved') }}" {% if path.startswith('/saved') or path.startswith('/compare') %}aria-current="page"{% endif %}>{{ icon('bookmark') }}Saved</a>

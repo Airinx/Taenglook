@@ -493,3 +493,7 @@ body.preview .topbar .actions { margin-left: auto; }
 .split > div { padding: 10px 12px; }
 .split > div:first-child { background: var(--ink); color: var(--surface-200); }
 .db-table th, .db-table td { white-space: nowrap; font-size: 13px; }
+
+/* ---------- language switch ---------- */
+.lang-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 36px; padding: 0 10px; border: 1.5px solid var(--n-700); border-radius: var(--radius-pill); font-weight: 600; font-size: 14px; text-decoration: none; color: var(--ink); background: transparent; }
+.lang-toggle:hover { background: var(--surface-300); }

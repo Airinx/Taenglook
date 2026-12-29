@@ -165,7 +165,7 @@ def security():
     if not user["totp_enabled"]:
         secret = session.get("totp_setup") or pyotp.random_base32()
         session["totp_setup"] = secret
-        uri = pyotp.TOTP(secret).provisioning_uri(name=user["email"], issuer_name="Outfit ideas")
+        uri = pyotp.TOTP(secret).provisioning_uri(name=user["email"], issuer_name="Taenglook")
         qr = qr_data_uri(uri)
 
     current_hash = hash_sid(session.sid) if session.sid else None

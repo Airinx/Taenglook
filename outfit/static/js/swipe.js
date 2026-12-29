@@ -21,7 +21,7 @@
 
   function cardNode(c, behind) {
     const node = el("article", "swipe-card" + (behind ? " behind" : ""));
-    node.setAttribute("aria-label", `${c.title}, ${fmt(c.total)} total`);
+    node.setAttribute("aria-label", T("{title}, {total} total", { title: c.title, total: fmt(c.total) }));
     const photo = el("div", "swipe-photo");
     if (c.cover) { const img = el("img"); img.src = c.cover; img.alt = ""; img.draggable = false; photo.appendChild(img); }
     node.appendChild(photo);
@@ -30,7 +30,7 @@
     const meta = el("div", "swipe-meta");
     meta.appendChild(el("span", "strong", c.title));
     meta.appendChild(el("span", "price", fmt(c.total)));
-    meta.appendChild(el("span", "caption", `${c.pieces} pieces · ${c.size} · ${c.shops}`));
+    meta.appendChild(el("span", "caption", T("{pieces} pieces · {size} · {shops}", { pieces: c.pieces, size: c.size, shops: c.shops })));
     const link = el("a", "caption", "See pieces");
     link.href = c.url; link.style.cssText = "color:var(--ink);font-weight:600;text-align:right";
     meta.appendChild(link);
@@ -133,7 +133,7 @@
     else if (e.key.toLowerCase() === "z") undo();
   });
   compareLinks.forEach((a) => a.addEventListener("click", (e) => {
-    if (liked.length < 2) { e.preventDefault(); alert("Like at least 2 looks to compare them."); }
+    if (liked.length < 2) { e.preventDefault(); alert(T("Like at least 2 looks to compare them.")); }
   }));
 
   // Start with what the server already knows (likes from earlier in this session).

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% from "_card.html" import outfit_card %}
-{% block title %}{{ look.title }} · Outfit ideas{% endblock %}
+{% block title %}{{ look.title }} · Taenglook{% endblock %}
 {% block body_class %}look-page{% endblock %}
 {% block content %}
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{{ url_for('main.feed') }}">Feed</a> /
+    <a href="{{ url_for('main.feed') }}">Discover</a> /
     <a href="{{ url_for('main.feed', occasion=look.occasion) }}">{{ look.occasion }}</a> /
     <span>{{ look.title }}</span>
   </nav>

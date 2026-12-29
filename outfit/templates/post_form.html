@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}{{ 'Edit look' if look else 'New look' }} · Outfit ideas{% endblock %}
+{% block title %}{{ 'Edit look' if look else 'New look' }} · Taenglook{% endblock %}
 {% block content %}
 <div class="wrap">
   <form method="post" enctype="multipart/form-data" action="{{ url_for('posts.edit', look_id=look.id) if look else url_for('posts.new') }}" data-post-form novalidate>

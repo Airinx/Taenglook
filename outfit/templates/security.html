@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Security · Outfit ideas{% endblock %}
+{% block title %}Security · Taenglook{% endblock %}
 {% block content %}
 <div class="wrap" style="max-width:880px">
   <div class="page-head" style="display:block">
@@ -27,7 +27,7 @@
     {% else %}
       {% if user['role'] == 'admin' %}<p class="status-banner" style="margin:0 0 16px">Admin pages stay locked until you turn this on.</p>{% endif %}
       <div class="row-gap" style="align-items:flex-start;gap:24px">
-        <img class="qr" src="{{ qr }}" alt="QR code to add Outfit ideas to Google Authenticator" width="196" height="196">
+        <img class="qr" src="{{ qr }}" alt="QR code to add Taenglook to Google Authenticator" width="196" height="196">
         <div style="flex:1;min-width:240px">
           <ol style="padding-left:18px;margin:0 0 12px">
             <li>Install <strong>Google Authenticator</strong> on your phone.</li>

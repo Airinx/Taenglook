@@ -1,3 +1,10 @@
+// Thai/English: the word list comes from <script type="application/json" id="i18n"> (empty in English).
+try { window.I18N = JSON.parse(document.getElementById("i18n")?.textContent || "{}"); } catch (_) { window.I18N = {}; }
+window.T = (text, vars = {}) => {
+  let out = (window.I18N && window.I18N[text]) || text;
+  for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(v);
+  return out;
+};
 // Small progressive enhancements. Every page still works without JavaScript.
 (function () {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -49,7 +56,7 @@
     if (!btn) return;
     try { await navigator.clipboard.writeText(btn.dataset.copy); } catch (_) { return; }
     const old = btn.textContent;
-    btn.textContent = "Copied ✓";
+    btn.textContent = T("Copied ✓");
     setTimeout(() => (btn.textContent = old), 1500);
   });
 
@@ -98,7 +105,7 @@
     thumbs.forEach((t) => t.addEventListener("click", () => {
       main.src = t.dataset.thumb;
       thumbs.forEach((x) => x.setAttribute("aria-current", x === t ? "true" : "false"));
-      counter.textContent = `Full-body photo · ${t.dataset.index}/${thumbs.length}`;
+      counter.textContent = T("Full-body photo · {i}/{n}", { i: t.dataset.index, n: thumbs.length });
     }));
   });
 
@@ -107,8 +114,8 @@
     const data = { title: btn.dataset.title, url: location.href };
     if (navigator.share) { try { await navigator.share(data); } catch (_) {} return; }
     await navigator.clipboard?.writeText(location.href);
-    btn.lastChild.textContent = "Link copied";
-    setTimeout(() => (btn.lastChild.textContent = "Share"), 2000);
+    btn.lastChild.textContent = T("Link copied");
+    setTimeout(() => (btn.lastChild.textContent = T("Share")), 2000);
   }));
 
   // ---------- saved: pick looks to compare ----------
@@ -120,8 +127,8 @@
       const picked = [...form.querySelectorAll('input[name="pick"]:checked')].map((c) => c.value);
       ids.value = picked.join(",");
       form.querySelectorAll(".card.selectable").forEach((c) => c.classList.toggle("is-selected", c.querySelector("input").checked));
-      if (btn) { btn.disabled = picked.length < 2 || picked.length > 4; btn.textContent = picked.length >= 2 ? `Compare ${picked.length} selected` : "Compare side by side"; }
-      if (status) status.textContent = picked.length > 4 ? "You can compare up to 4 looks." : `${picked.length} selected. Pick 2 to 4.`;
+      if (btn) { btn.disabled = picked.length < 2 || picked.length > 4; btn.textContent = picked.length >= 2 ? T("Compare {n} selected", { n: picked.length }) : T("Compare side by side"); }
+      if (status) status.textContent = picked.length > 4 ? T("You can compare up to 4 looks.") : T("{n} selected. Pick 2 to 4.", { n: picked.length });
     };
     form.addEventListener("click", (e) => {
       const card = e.target.closest(".card.selectable");
@@ -151,7 +158,7 @@
         form.querySelectorAll(`[data-col="${id}"]`).forEach((td) => td.classList.toggle("dropped", dropped));
         dropped ? drop++ : keep++;
       });
-      summary.textContent = `Keeping ${keep} · dropping ${drop}`;
+      summary.textContent = T("Keeping {keep} · dropping {drop}", { keep, drop });
     };
     form.addEventListener("change", update);
   });
@@ -186,7 +193,7 @@
     const refresh = () => {
       let total = 0, count = 0;
       list.querySelectorAll("[data-piece]").forEach((p, i) => {
-        p.querySelector("[data-piece-label]").textContent = `Piece ${i + 1}`;
+        p.querySelector("[data-piece-label]").textContent = T("Piece {n}", { n: i + 1 });
         const price = parseInt((p.querySelector("[data-price]").value || "").replace(/[^\d]/g, ""), 10);
         if (!isNaN(price)) { total += price; count++; }
         const url = p.querySelector("[data-url]");
@@ -195,10 +202,10 @@
         const name = detect(url.value);
         out.classList.toggle("bad", !name);
         if (out.dataset.forUrl === url.value.trim() && out.dataset.msg) { out.textContent = out.dataset.msg; return; }
-        out.textContent = name === "Lazada" ? "✓ Lazada detected"
-          : name ? `✓ ${name} detected · add the name and price from the shop page` : "This link doesn't open a shop item.";
+        out.textContent = name === "Lazada" ? T("✓ Lazada detected")
+          : name ? T("✓ {shop} detected · add the name and price from the shop page", { shop: name }) : T("This link doesn't open a shop item.");
       });
-      totalEl.textContent = `${fmt(total)} · ${count} pcs`;
+      totalEl.textContent = T("{total} · {n} pcs", { total: fmt(total), n: count });
     };
     form.addEventListener("input", refresh);
 
@@ -215,7 +222,7 @@
       const say = (msg) => { out.dataset.forUrl = url; out.dataset.msg = msg; out.textContent = msg; };
       const priceEl = piece.querySelector("[data-price]");
       const nameEl = piece.querySelector('input[name="item_name"]');
-      say(isShort(url) ? `✓ ${shop} short link · opening it…` : shop === "Lazada" ? "✓ Lazada detected · getting the price…" : `✓ ${shop} detected`);
+      say(isShort(url) ? T("✓ {shop} short link · opening it…", { shop }) : shop === "Lazada" ? T("✓ Lazada detected · getting the price…") : T("✓ {shop} detected", { shop }));
       try {
         const r = await fetch("/api/lookup-price", {
           method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ url }),
@@ -224,7 +231,7 @@
         if (urlInput.value.trim() !== url) return;  // link changed while we waited
         if (d.reason === "short_link") {
           out.classList.add("bad");
-          say(d.message || "We couldn't open this short link. Copy the item's full address instead.");
+          say(d.message || T("We couldn't open this short link. Copy the item's full address instead."));
           return;
         }
         if (d.url && d.url !== url) {  // short link opened: show the full product link
@@ -235,8 +242,8 @@
         const now = urlInput.value.trim();
         const sayNow = (msg) => { out.dataset.forUrl = now; out.dataset.msg = msg; out.textContent = msg; };
         if (!d.ok || !d.price) {
-          sayNow(shop === "Lazada" ? "✓ Lazada link · couldn't get the price, please type it"
-            : `✓ ${shop} detected · add the name and price from the shop page`);
+          sayNow(shop === "Lazada" ? T("✓ Lazada link · couldn't get the price, please type it")
+            : T("✓ {shop} detected · add the name and price from the shop page", { shop }));
           refresh();
           return;
         }
@@ -244,11 +251,11 @@
         if (!typed) { priceEl.value = d.price; priceEl.dataset.auto = "1"; }
         if (!nameEl.value.trim() && d.name) { nameEl.value = d.name.slice(0, 80); nameEl.dataset.auto = "1"; }
         sayNow(typed && parseInt(priceEl.value.replace(/[^\d]/g, ""), 10) !== d.price
-          ? `✓ Lazada price is ฿${d.price.toLocaleString("en-US")} · you typed a different price`
-          : `✓ Price from Lazada: ฿${d.price.toLocaleString("en-US")}${d.out_of_stock ? " · out of stock" : ""} · change it if it's different`);
+          ? T("✓ Lazada price is {price} · you typed a different price", { price: "฿" + d.price.toLocaleString("en-US") })
+          : T("✓ Price from Lazada: {price}{stock} · change it if it's different", { price: "฿" + d.price.toLocaleString("en-US"), stock: d.out_of_stock ? T(" · out of stock") : "" }));
         refresh();
       } catch (_) {
-        say("✓ Lazada detected · couldn't get the price, please type it");
+        say(T("✓ Lazada link · couldn't get the price, please type it"));
       }
     };
     let timer;
@@ -262,7 +269,7 @@
       if (e.target.matches("[data-url]")) setTimeout(() => lookup(e.target), 50);
     });
     form.querySelector("[data-add-piece]")?.addEventListener("click", () => {
-      if (list.querySelectorAll("[data-piece]").length >= 8) return alert("Up to 8 pieces per look.");
+      if (list.querySelectorAll("[data-piece]").length >= 8) return alert(T("Up to 8 pieces per look."));
       list.appendChild(tpl.content.cloneNode(true));
       refresh();
       list.lastElementChild.querySelector("[data-url]").focus();
@@ -293,7 +300,7 @@
         const rm = document.createElement("button");
         rm.type = "button";
         rm.className = "btn btn-quiet btn-sm";
-        rm.textContent = "Remove";
+        rm.textContent = T("Remove");
         rm.addEventListener("click", () => { picked.splice(i, 1); sync(); });
         fig.append(img, rm);
         previews.appendChild(fig);
