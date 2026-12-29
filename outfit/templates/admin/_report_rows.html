@@ -34,7 +34,7 @@
 {% endmacro %}
 {% macro link_table(links) %}
 <div class="table-wrap"><table class="data">
-  <thead><tr><th>Shop</th><th>Link</th><th>Piece</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <thead><tr><th>Platform</th><th>Link</th><th>Piece</th><th><span class="sr-only">Action</span></th></tr></thead>
   <tbody>{% for i in links %}
     <tr><td><span class="badge">{{ i.platform }}</span></td>
       <td><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer nofollow" class="caption" style="word-break:break-all">{{ i.url[:48] }}{% if i.url | length > 48 %}…{% endif %}</a></td>

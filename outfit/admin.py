@@ -182,7 +182,8 @@ def update_user(user_id):
         abort(404)
     if action == "make_admin":
         execute("UPDATE users SET role = 'admin' WHERE id = ?", (user_id,))
-        flash(f"@{target['username']} is now an admin. They must turn on two-step verification before using admin pages.", "success")
+        flash(f"@{target['username']} is now an admin." + (" They must turn on two-step verification before using admin pages."
+                                                              if current_app.config["TWO_STEP"] else ""), "success")
     elif action == "make_member":
         execute("UPDATE users SET role = 'member' WHERE id = ?", (user_id,))
         flash(f"@{target['username']} is now a member.", "success")
