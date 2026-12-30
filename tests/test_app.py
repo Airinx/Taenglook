@@ -958,3 +958,18 @@ def test_lazada_link_is_asked_by_product_id(app, monkeypatch):
         link, err = affiliate.lazada_get_link("https://www.lazada.co.th/products/pdp-i5956700789.html", 36, "t")
     assert link == "https://s.lazada.co.th/s.ours?sub_id1=look36" and err is None
     assert asked == ["productId"]
+
+
+def test_admin_sees_a_note_when_a_piece_earns_no_commission(app):
+    client = admin_client(app)
+    d = db(app)
+    look = d.execute("SELECT id FROM looks WHERE status = 'live' LIMIT 1").fetchone()["id"]
+    d.execute("UPDATE looks SET approval = 'pending' WHERE id = ?", (look,))
+    d.execute("UPDATE items SET platform = 'Lazada', affiliate_url = NULL, affiliate_error = 'Lazada didn''t return a link for this product.' WHERE look_id = ?", (look,))
+    first = d.execute("SELECT id FROM items WHERE look_id = ? ORDER BY id LIMIT 1", (look,)).fetchone()["id"]
+    d.execute("UPDATE items SET affiliate_url = 'https://s.lazada.co.th/s.ours', affiliate_error = '', commission = '9%' WHERE id = ?", (first,))
+    d.commit()
+    page = client.get("/admin/approvals").get_data(as_text=True)
+    assert "No commission: Lazada gives no affiliate link" in page
+    assert "Commission 9%" in page
+    assert "earn no commission" in page or "earns no commission" in page

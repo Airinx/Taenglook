@@ -18,7 +18,7 @@
     </div>
   </div>
   <div class="table-wrap"><table class="data">
-    <thead><tr><th>Piece</th><th>Platform</th><th>Link</th><th>Affiliate</th></tr></thead>
+    <thead><tr><th>Piece</th><th>Platform</th><th>Link</th><th>Affiliate</th><th>Note</th></tr></thead>
     <tbody>{% for i in l['items'] %}
       <tr><td>{{ i.name }}<br><span class="caption">{{ i.price | baht }}</span></td>
         <td><span class="badge">{{ i.platform }}</span></td>
@@ -26,9 +26,16 @@
         <td>{% if i.affiliate_url %}<span class="badge verified">Converted</span>
             {% elif i.platform == 'Shopee' %}<a class="btn btn-quiet btn-sm" href="{{ url_for('admin.affiliate') }}">Convert on Affiliate links</a>
             {% elif i.platform == 'Lazada' %}<span class="badge warning">Didn't convert</span>
-            {% else %}<span class="caption">No affiliate program</span>{% endif %}</td></tr>
+            {% else %}<span class="caption">No affiliate program</span>{% endif %}</td>
+        <td class="caption" style="min-width:180px">{% if i.affiliate_url and i.commission %}Commission {{ i.commission }}
+            {% elif i.affiliate_url %}Our link
+            {% elif i.no_commission and i.platform == 'Lazada' %}<span class="text-danger">No commission: Lazada gives no affiliate link for this product (the shop isn't in Lazada's affiliate program). This piece earns nothing.</span>
+            {% elif i.no_commission %}<span class="text-danger">No commission: we have no affiliate program with this shop. This piece earns nothing.</span>
+            {% elif i.platform == 'Lazada' %}Lazada didn't answer. It will be tried again; you can approve now.
+            {% else %}Convert it on Affiliate links to earn commission.{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
+  {% if l.no_commission %}<p class="note-warn" style="margin:8px 0 0"><strong>Note:</strong> {{ l.no_commission }} of {{ l['items'] | length }} piece{{ 's' if l['items'] | length > 1 }} earn{{ 's' if l.no_commission == 1 }} no commission. You can still approve; their Shop buttons use the normal link.</p>{% endif %}
   {% if l.shopee_waiting %}<p class="caption" style="margin:8px 0 0">{{ l.shopee_waiting }} Shopee link{{ 's' if l.shopee_waiting > 1 }} still need converting. You can approve now and convert later, but those Shop buttons use the normal link until then.</p>{% endif %}
 </section>
 {% else %}

@@ -245,6 +245,13 @@ TH = {
     "Don't approve": "ไม่อนุมัติ", "Don't approve and tell the poster": "ไม่อนุมัติและแจ้งคนโพสต์", "Approval": "การอนุมัติ",
     "Posts": "โพสต์", "Platform": "ร้าน", "Affiliate": "Affiliate", "Didn't convert": "แปลงไม่สำเร็จ",
     "Convert on Affiliate links": "ไปแปลงที่หน้าลิงก์ Affiliate", "No affiliate program": "ไม่มีระบบ affiliate",
+    "Note": "หมายเหตุ", "Note:": "หมายเหตุ:", "Our link": "ลิงก์ของเรา",
+    "No commission: Lazada gives no affiliate link for this product (the shop isn't in Lazada's affiliate program). This piece earns nothing.":
+        "ไม่มีค่าคอม: Lazada ไม่ให้ลิงก์ affiliate ของสินค้านี้ (ร้านไม่ได้ร่วมโปรแกรม affiliate ของ Lazada) ชิ้นนี้จะไม่ได้รายได้",
+    "No commission: we have no affiliate program with this shop. This piece earns nothing.":
+        "ไม่มีค่าคอม: ร้านนี้ไม่มีโปรแกรม affiliate กับเรา ชิ้นนี้จะไม่ได้รายได้",
+    "Lazada didn't answer. It will be tried again; you can approve now.": "Lazada ไม่ตอบกลับ ระบบจะลองใหม่อีกครั้ง อนุมัติไปก่อนได้",
+    "Convert it on Affiliate links to earn commission.": "ไปแปลงที่หน้าลิงก์ Affiliate ถึงจะได้ค่าคอม",
     "Nothing waiting": "ไม่มีโพสต์ที่รออยู่", "Every post is approved.": "ทุกโพสต์อนุมัติแล้ว", "Nothing waiting.": "ไม่มีโพสต์ที่รออยู่",
     "Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through":
         "โพสต์ที่มีลิงก์ซึ่งแปลงเป็นลิงก์ affiliate ของเว็บอัตโนมัติไม่ได้ (Shopee, TikTok Shop หรือลิงก์ Lazada ที่แปลงไม่สำเร็จ) จะรออยู่ที่นี่ ส่วนโพสต์ที่ทุกลิงก์แปลงได้เองจะขึ้นทันที ปัญหาของโพสต์ที่ขึ้นแล้วจะมาทาง",
@@ -282,6 +289,9 @@ TH = {
 
 # (regex, function(match, tr) -> Thai). Checked in order when there's no exact match.
 PATTERNS = [
+    (r"^Commission (\S+)$", lambda m, tr: f"ค่าคอม {m[1]}"),
+    (r"^(\d+) of (\d+) pieces? earns? no commission\. You can still approve; their Shop buttons use the normal link\.$",
+     lambda m, tr: f"มี {m[1]} จาก {m[2]} ชิ้นที่ไม่ได้ค่าคอม ยังอนุมัติได้ แต่ปุ่มร้านของชิ้นนั้นจะใช้ลิงก์ธรรมดา"),
     (r"^(฿[\d,]+) left for snacks$", lambda m, tr: f"เหลือค่าขนมอีก {m[1]}"),
     (r"^(฿[\d,]+) over budget$", lambda m, tr: f"เกินงบไป {m[1]}"),
     (r"^Your look “(.+)” was approved and is now on Discover\.$", lambda m, tr: f"ลุค “{m[1]}” อนุมัติแล้ว ขึ้นหน้าค้นหาลุคแล้ว"),

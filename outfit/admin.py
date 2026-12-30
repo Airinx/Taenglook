@@ -91,6 +91,11 @@ def pending_looks(limit=None):
     for r in rows:
         r["items"] = [dict(i) for i in query("SELECT * FROM items WHERE look_id = ? ORDER BY position, id", (r["id"],))]
         r["shopee_waiting"] = sum(1 for i in r["items"] if i["platform"] == "Shopee" and not i["affiliate_url"])
+        for i in r["items"]:
+            i["no_commission"] = not i["affiliate_url"] and (
+                i["platform"] not in ("Shopee", "Lazada")
+                or (i["platform"] == "Lazada" and not (i["affiliate_error"] or "").startswith("Couldn't reach")))
+        r["no_commission"] = sum(1 for i in r["items"] if i["no_commission"])
     return rows
 
 

@@ -148,17 +148,25 @@ def _as_list(value):
 
 
 def lazada_get_link(url, look_id, username):
-    """Return (affiliate_link, error). Never raises.
+    """Return (affiliate_link, error). Never raises."""
+    link, error, _commission = lazada_affiliate(url, look_id, username)
+    return link, error
+
+
+def lazada_affiliate(url, look_id, username):
+    """Return (affiliate_link, error, commission) where commission is Lazada's rate such as "9%". Never raises.
 
     Asks by product id when the link has one: Lazada answers "Invalid product" for some
     product-page links (e.g. /products/pdp-i123.html, which a mobile short link opens to)."""
     pid = lazada_product_id(url)
     if pid:
-        link, error = _lazada_get_link("productId", pid, look_id, username)
+        link, error, rate = _lazada_get_link("productId", pid, look_id, username)
         if link:
-            return link, None
-    link, url_error = _lazada_get_link("url", url.strip(), look_id, username)
-    return (link, None) if link else (None, url_error if not pid else (error or url_error))
+            return link, None, rate
+    link, url_error, rate = _lazada_get_link("url", url.strip(), look_id, username)
+    if link:
+        return link, None, rate
+    return None, url_error if not pid else (error or url_error), ""
 
 
 def _lazada_get_link(input_type, value, look_id, username):
@@ -181,9 +189,9 @@ def _lazada_get_link(input_type, value, look_id, username):
         body = resp.json()
     except (requests.RequestException, ValueError) as exc:
         log.warning("Lazada getlink failed: %s", exc)
-        return None, "Couldn't reach Lazada. Try again later."
+        return None, "Couldn't reach Lazada. Try again later.", ""
     if str(body.get("code")) != "0":
-        return None, f"Lazada said: {body.get('message') or body.get('code')}"
+        return None, f"Lazada said: {body.get('message') or body.get('code')}", ""
     data = (body.get("result") or {}).get("data") or {}
     # The live API answers in camelCase; the docs show snake_case. Accept both.
     entries = []
@@ -193,11 +201,11 @@ def _lazada_get_link(input_type, value, look_id, username):
     for entry in entries:
         link = (_pick(entry, "regularPromotionLink", "regular_promotion_link") or "").strip()
         if link and link.lower() != "null" and host_matches(link, LAZADA_AFFILIATE_HOSTS):
-            return link, None
+            return link, None, str(_pick(entry, "regularCommission", "regular_commission") or "").strip()[:12]
     errors = _as_list(data.get("errorInfoList")) + _as_list(data.get("error_info_list"))
     if errors:
-        return None, f"Lazada said: {_pick(errors[0], 'errorMsg', 'error_msg') or 'no link for this product'}"
-    return None, "Lazada didn't return a link for this product."
+        return None, f"Lazada said: {_pick(errors[0], 'errorMsg', 'error_msg') or 'no link for this product'}", ""
+    return None, "Lazada didn't return a link for this product.", ""
 
 
 def _pick(d, *keys):
@@ -324,10 +332,10 @@ def convert_lazada_items(items):
     db = get_db()
     ok = bad = 0
     for it in items:
-        link, err = lazada_get_link(it["url"], it["look_id"], it["username"])
+        link, err, rate = lazada_affiliate(it["url"], it["look_id"], it["username"])
         if link:
-            db.execute("UPDATE items SET affiliate_url = ?, affiliate_source = 'lazada_api', affiliate_error = '' WHERE id = ?",
-                       (link, it["id"]))
+            db.execute("UPDATE items SET affiliate_url = ?, affiliate_source = 'lazada_api', affiliate_error = '', commission = ? WHERE id = ?",
+                       (link, rate, it["id"]))
             ok += 1
         else:
             db.execute("UPDATE items SET affiliate_error = ? WHERE id = ?", (err[:200], it["id"]))

@@ -520,3 +520,6 @@ body.preview .topbar .actions { margin-left: auto; }
 .approval-head img { width: 72px; height: 96px; object-fit: cover; border-radius: var(--radius-md); display: block; }
 .approval-head .actions { display: flex; gap: 8px; align-items: flex-start; }
 .status-banner.danger { border-color: var(--danger); background: #fbeeea; }
+
+.text-danger { color: var(--danger); }
+.note-warn { padding: 10px 12px; border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); font-size: 14px; line-height: 20px; }

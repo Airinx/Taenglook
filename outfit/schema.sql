@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS items (
     affiliate_url    TEXT,                    -- the site's own affiliate link (Lazada API or pasted by an admin)
     affiliate_source TEXT NOT NULL DEFAULT '', -- 'lazada_api' or 'manual'
     affiliate_error  TEXT NOT NULL DEFAULT '',
+    commission       TEXT NOT NULL DEFAULT '',   -- Lazada's rate for our link, e.g. 9%
     price_checked_at TEXT,                    -- last time the price was read from the shop (Lazada)
     reject_reason    TEXT NOT NULL DEFAULT '', -- why an admin rejected the link (shown to the poster)
     position     INTEGER NOT NULL DEFAULT 0
