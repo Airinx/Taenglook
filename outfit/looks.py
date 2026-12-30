@@ -6,7 +6,8 @@ from flask import current_app, g
 from .db import query
 
 OCCASIONS = ["Formal / wedding", "Concert / themed", "Cafe / hangout", "Date", "Interview", "Work", "Party"]
-STYLES = ["Minimal", "Street", "Korean", "Y2K", "Vintage", "Smart casual"]
+STYLES = ["Casual", "Minimal", "Street", "Korean", "Sweet", "Y2K", "Vintage", "Sporty", "Smart casual", "Old money"]
+MAX_STYLES = 2  # a look can mix two styles; more would make the style filter mean little
 GENDERS = {"women": "Women", "men": "Men", "unisex": "Anyone"}  # what a poster picks
 SIZES = ["XS", "S", "M", "L", "XL", "Free size"]
 SHOPS = ["Shopee", "TikTok Shop", "Lazada"]
@@ -103,8 +104,8 @@ def find_looks(filters, limit=48, offset=0, status="live"):
         where.append("l.gender IN (?, 'unisex')")  # looks for anyone show up in both
         params.append(filters["gender"])
     if filters.get("styles"):
-        where.append("l.style IN (%s)" % ",".join("?" * len(filters["styles"])))
-        params.extend(filters["styles"])
+        where.append("(%s)" % " OR ".join(["(',' || l.style || ',') LIKE ?"] * len(filters["styles"])))
+        params.extend("%," + s + ",%" for s in filters["styles"])
     if filters.get("shops"):
         marks = ",".join("?" * len(filters["shops"]))
         where.append(f"EXISTS (SELECT 1 FROM items x WHERE x.look_id = l.id AND x.platform IN ({marks}))")

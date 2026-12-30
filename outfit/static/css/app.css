@@ -147,6 +147,7 @@ main { padding-bottom: calc(var(--nav-h) + var(--s5)); min-height: 70vh; }
 .chip-input { position: relative; display: inline-flex; }
 .chip-input input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
 .chip-input input:focus-visible + .chip { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip-input input:disabled { cursor: not-allowed; } .chip-input input:disabled + .chip { opacity: .45; }
 .chip.remove { background: var(--surface-200); border-color: var(--ink); min-height: 36px; font-size: 13px; padding: 0 12px; }
 .chip.remove svg { width: 14px; height: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }

@@ -21,6 +21,7 @@ OCCASIONS = {
     "Date": "เดต", "Interview": "สัมภาษณ์งาน", "Work": "ทำงาน", "Party": "ปาร์ตี้", "Concert": "คอนเสิร์ต", "Cafe": "คาเฟ่",
 }
 STYLES = {"Minimal": "มินิมอล", "Street": "สตรีท", "Korean": "สไตล์เกาหลี", "Vintage": "วินเทจ", "Smart casual": "สมาร์ทแคชวล",
+          "Casual": "ใส่สบาย", "Sweet": "สายหวาน", "Sporty": "สปอร์ต", "Old money": "Old money (หรูเรียบ)",
           "Free size": "ฟรีไซส์"}
 
 TH = {
@@ -173,7 +174,7 @@ TH = {
     "Add at least one full-body photo.": "เพิ่มรูปเต็มตัวอย่างน้อย 1 รูป", "Give the look a short name.": "ตั้งชื่อลุคสั้นๆ",
     "Looks for": "ลุคสำหรับ", "Women": "ผู้หญิง", "Men": "ผู้ชาย", "Anyone": "ใส่ได้ทุกเพศ", "Pick who this look is for.": "เลือกว่าลุคนี้สำหรับใคร",
     "Size worn in the photo": "ไซส์ที่ใส่ในรูป",
-    "Pick an occasion.": "เลือกโอกาส", "Pick a style.": "เลือกสไตล์", "Pick the sizes this look comes in.": "เลือกไซส์ที่ลุคนี้มี",
+    "Pick an occasion.": "เลือกโอกาส", "Pick a style.": "เลือกสไตล์", "Pick one or two styles.": "เลือกสไตล์ 1–2 แบบ", "Pick up to 2.": "เลือกได้ไม่เกิน 2 แบบ", "Pick the sizes this look comes in.": "เลือกไซส์ที่ลุคนี้มี",
     "Add at least one piece with its shop link.": "เพิ่มอย่างน้อย 1 ชิ้นพร้อมลิงก์ร้าน", "Name this piece.": "ใส่ชื่อชิ้นนี้",
     "This link doesn't open a shop item (Shopee, TikTok Shop or Lazada).": "ลิงก์นี้ไม่ใช่สินค้าจาก Shopee, TikTok Shop หรือ Lazada",
     "Pick at least one occasion.": "เลือกโอกาสอย่างน้อย 1 อย่าง", "Pick one or more.": "เลือกได้มากกว่า 1 อย่าง", "Every occasion": "ทุกโอกาส",

@@ -47,7 +47,7 @@
       <div class="chips" style="gap:6px">
         {% for o in look.occasion | occasions %}<span class="badge tag">{{ o }}</span>{% endfor %}
         {% if look.gender in ('women', 'men') %}<span class="badge tag">{{ genders[look.gender] }}</span>{% endif %}
-        <span class="badge tag">{{ look.style }}</span>
+        {% for s in look.style | occasions %}<span class="badge tag">{{ s }}</span>{% endfor %}
         {% if look.size_label %}<span class="badge tag">{{ look.size_label }}</span>{% endif %}
       </div>
       <div class="look-actions">

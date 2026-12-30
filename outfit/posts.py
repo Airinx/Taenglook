@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .db import execute, get_db, query
-from .looks import GENDERS, OCCASIONS, SIZES, STYLES, get_look, occasion_list
+from .looks import GENDERS, MAX_STYLES, OCCASIONS, SIZES, STYLES, get_look, occasion_list
 from .affiliate import convert_look, is_short_link
 from .security import detect_platform, login_required, safe_next
 from .server_session import ts, utcnow
@@ -64,7 +64,7 @@ def read_form():
         "title": f.get("title", "").strip()[:60],
         "occasions": [o for o in OCCASIONS if o in f.getlist("occasion")],
         "gender": f.get("gender", ""),
-        "style": f.get("style", ""),
+        "styles": [s for s in STYLES if s in f.getlist("style")],
         "sizes": [],  # filled from the pieces' sizes in sizes_from_pieces()
         "pieces": pieces,
         "keep_photos": f.getlist("keep_photo"),
@@ -80,8 +80,8 @@ def validate(form, posting, photo_count):
         errors["occasion"] = "Pick at least one occasion."
     if form["gender"] not in GENDERS:
         errors["gender"] = "Pick who this look is for."
-    if form["style"] not in STYLES:
-        errors["style"] = "Pick a style."
+    if not 1 <= len(form["styles"]) <= MAX_STYLES:
+        errors["style"] = "Pick one or two styles."
     if not form["pieces"]:
         errors["pieces"] = "Add at least one piece with its shop link."
     for i, p in enumerate(form["pieces"]):
@@ -113,17 +113,18 @@ def store(form, look_id, status, new_photos):
     db = get_db()
     sizes = ",".join(sizes_from_pieces(form["pieces"]))
     occasion = ",".join(form["occasions"])
+    style = ",".join(form["styles"])
     if look_id is None:
         cur = db.execute(
             "INSERT INTO looks (user_id, title, occasion, gender, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (g.user["id"], form["title"], occasion, form["gender"], form["style"], sizes, status),
+            (g.user["id"], form["title"], occasion, form["gender"], style, sizes, status),
         )
         look_id = cur.lastrowid
         old_items = {}
     else:
         db.execute(
             "UPDATE looks SET title = ?, occasion = ?, gender = ?, style = ?, sizes = ?, status = ?, updated_at = datetime('now') WHERE id = ?",
-            (form["title"], occasion, form["gender"], form["style"], sizes, status, look_id),
+            (form["title"], occasion, form["gender"], style, sizes, status, look_id),
         )
         old_items = {str(r["id"]): dict(r) for r in db.execute("SELECT * FROM items WHERE look_id = ?", (look_id,))}
 
@@ -269,7 +270,7 @@ def flash_posted(approval, edited=False):
 
 
 def blank_form():
-    return {"title": "", "occasions": [], "gender": "", "style": "", "sizes": [], "confirm": False,
+    return {"title": "", "occasions": [], "gender": "", "styles": [], "sizes": [], "confirm": False,
             "pieces": [{"id": "", "name": "", "url": "", "price": "", "size": "", "fit_note": ""}],
             "keep_photos": [], "pending_photos": []}
 
@@ -376,7 +377,7 @@ def edit(look_id):
         return render_template("post_form.html", form=form, errors=errors, look=look,
                                occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES), 400
     form = {
-        "title": look["title"], "occasions": occasion_list(look["occasion"]), "gender": look["gender"], "style": look["style"],
+        "title": look["title"], "occasions": occasion_list(look["occasion"]), "gender": look["gender"], "styles": occasion_list(look["style"]),
         "sizes": [s for s in look["sizes"].split(",") if s], "confirm": True,
         "pieces": [{**i, "id": str(i["id"])} for i in look["items"]], "keep_photos": look["photos"],
     }

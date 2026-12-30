@@ -58,7 +58,8 @@
         </fieldset>
         <fieldset class="field" style="border:0;padding:0">
           <legend class="label-text strong" style="margin-bottom:8px">Style</legend>
-          <div class="chips">{% for s in styles %}<label class="chip-input"><input type="radio" name="style" value="{{ s }}" {% if form.style == s %}checked{% endif %} required><span class="chip">{{ s }}</span></label>{% endfor %}</div>
+          <span class="help" style="margin:-4px 0 8px">Pick up to 2.</span>
+          <div class="chips" data-max-pick="2">{% for s in styles %}<label class="chip-input"><input type="checkbox" name="style" value="{{ s }}" {% if s in form.styles %}checked{% endif %}><span class="chip">{{ s }}</span></label>{% endfor %}</div>
           {% if errors.style %}<span class="error-text">{{ errors.style }}</span>{% endif %}
         </fieldset>
 

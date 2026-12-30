@@ -98,6 +98,14 @@ window.T = (text, vars = {}) => {
   });
 
   // ---------- look gallery ----------
+  // Style chips: at most N ticked; the rest are greyed out until one is unticked.
+  document.querySelectorAll("[data-max-pick]").forEach((box) => {
+    const max = Number(box.dataset.maxPick), boxes = [...box.querySelectorAll("input[type=checkbox]")];
+    const sync = () => { const full = boxes.filter((b) => b.checked).length >= max; boxes.forEach((b) => { b.disabled = full && !b.checked; }); };
+    boxes.forEach((b) => b.addEventListener("change", sync));
+    sync();
+  });
+
   document.querySelectorAll("[data-gallery]").forEach((g) => {
     const main = g.querySelector("[data-main]");
     const counter = g.querySelector("[data-counter]");

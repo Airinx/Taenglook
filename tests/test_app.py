@@ -914,3 +914,22 @@ def test_swipe_can_use_every_occasion(client):
 def test_card_photo_links_to_the_look(client):
     page = client.get("/").get_data(as_text=True)
     assert '<a class="photo" href="/looks/' in page
+
+
+def test_a_look_can_mix_two_styles_but_not_three(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, style=["Korean", "Minimal", "Street"]),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    assert r.status_code == 400 and "Pick one or two styles." in r.get_data(as_text=True)
+    r = client.post("/post", data={**post_data(token, style=["Korean", "Sweet"], title="Two styles"),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    assert r.status_code == 302
+    with app.app_context():
+        from outfit.db import execute, query
+        row = query("SELECT id, style FROM looks WHERE title = 'Two styles'", one=True)
+        execute("UPDATE looks SET approval = 'approved' WHERE id = ?", (row["id"],))
+    assert row["style"] == "Korean,Sweet"
+    assert "Two styles" in client.get("/?style=Sweet").get_data(as_text=True)
+    assert "Two styles" in client.get("/?style=Korean").get_data(as_text=True)
+    assert "Two styles" not in client.get("/?style=Street").get_data(as_text=True)
