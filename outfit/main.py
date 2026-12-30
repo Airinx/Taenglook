@@ -5,7 +5,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
 
 from .db import execute, query
 from .looks import (BUDGETS, GENDERS, OCCASIONS, SHOPS, SHORT, SORTS, STYLES, find_looks, get_look,
-                    looks_by_ids, parse_search)
+                    looks_by_ids, occasion_list, parse_search)
 from .security import detect_platform, login_required
 
 bp = Blueprint("main", __name__)
@@ -101,7 +101,7 @@ def look(look_id):
     is_owner = g.user and g.user["id"] == item["user_id"]
     if (item["status"] != "live" or item["approval"] != "approved") and not (is_owner or g.role == "admin"):
         abort(404)
-    more = [l for l in find_looks({"occasion": item["occasion"]}, limit=5)[0] if l["id"] != look_id][:4]
+    more = [l for l in find_looks({"occasion": (occasion_list(item["occasion"]) or [None])[0]}, limit=5)[0] if l["id"] != look_id][:4]
     return render_template("look.html", genders=GENDERS, look=item, more=more, reasons=REPORT_REASONS, is_owner=is_owner)
 
 
@@ -171,8 +171,9 @@ def saved():
     looks = looks_by_ids([r["look_id"] for r in rows])
     counts = {}
     for l in looks:
-        counts[l["occasion"]] = counts.get(l["occasion"], 0) + 1
-    shown = [l for l in looks if not occasion or l["occasion"] == occasion]
+        for o in occasion_list(l["occasion"]):
+            counts[o] = counts.get(o, 0) + 1
+    shown = [l for l in looks if not occasion or occasion in occasion_list(l["occasion"])]
     return render_template("saved.html", looks=shown, total=len(looks), counts=counts,
                            occasion=occasion, short=SHORT, selecting=request.args.get("select") == "1")
 
@@ -190,7 +191,10 @@ def compare():
     sort = request.args.get("sort", "low")
     if sort == "low":
         looks.sort(key=lambda l: l["total"])
-    occasions = {l["occasion"] for l in looks}
+    shared = set(OCCASIONS)
+    for l in looks:
+        shared &= set(occasion_list(l["occasion"]))
+    occasions = shared if len(shared) == 1 else set()
     return render_template("compare.html", looks=looks, sort=sort,
                            heading=occasions.pop() if len(occasions) == 1 else "Mixed occasions",
                            from_swipe=request.args.get("from") == "swipe")
@@ -214,20 +218,23 @@ SWIPE_BUDGETS = {"any": ("Any", None), "500": ("≤ ฿500", 500), "1000": ("≤
 
 @bp.route("/swipe")
 def swipe_start():
-    counts = {r["occasion"]: r["n"] for r in query(
-        "SELECT occasion, COUNT(*) AS n FROM looks WHERE status = 'live' AND approval = 'approved' GROUP BY occasion")}
-    return render_template("swipe_start.html", occasions=OCCASIONS, counts=counts, short=SHORT, genders=GENDERS,
+    rows = query("SELECT occasion FROM looks WHERE status = 'live' AND approval = 'approved'")
+    counts = {}
+    for r in rows:
+        for o in occasion_list(r["occasion"]):
+            counts[o] = counts.get(o, 0) + 1
+    return render_template("swipe_start.html", occasions=OCCASIONS, counts=counts, total=len(rows), short=SHORT, genders=GENDERS,
                            budgets=SWIPE_BUDGETS)
 
 
 @bp.route("/swipe/deck")
 def swipe_deck():  # guests can swipe too; saving needs an account
     occasion = request.args.get("occasion")
-    if occasion not in OCCASIONS:
+    if occasion not in OCCASIONS and occasion != "all":
         return redirect(url_for("main.swipe_start"))
     budget_key = request.args.get("budget", "any")
     budget = SWIPE_BUDGETS.get(budget_key, SWIPE_BUDGETS["any"])
-    looks, _ = find_looks({"occasion": occasion, "gender": request.args.get("gender"), "max_budget": budget[1], "sort": "saved"}, limit=40)
+    looks, _ = find_looks({"occasion": None if occasion == "all" else occasion, "gender": request.args.get("gender"), "max_budget": budget[1], "sort": "saved"}, limit=40)
 
     state = session.get("swipe")
     if not state or state.get("occasion") != occasion:

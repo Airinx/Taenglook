@@ -160,8 +160,8 @@ TH = {
     "Natural light, no heavy filters": "แสงธรรมชาติ ไม่ใส่ฟิลเตอร์หนัก", "Up to 3 photos": "สูงสุด 3 รูป",
     "We remove location data from your photo when you upload it.": "เราลบข้อมูลตำแหน่งออกจากรูปให้ตอนอัปโหลด",
     "Details": "รายละเอียด", "Title": "ชื่อลุค", "Keep it short.": "สั้นๆ พอ", "Sizes this look comes in": "ไซส์ที่ลุคนี้มี",
-    "Every piece needs a shop link from Shopee, TikTok Shop, Lazada or an IG shop. For Lazada links we fill in the price for you; change it if it's different.":
-        "ทุกชิ้นต้องมีลิงก์จาก Shopee, TikTok Shop, Lazada หรือร้านใน IG ถ้าเป็นลิงก์ Lazada เราจะใส่ราคาให้เอง แก้ได้ถ้าไม่ตรง",
+    "Every piece needs a shop link from Shopee, TikTok Shop or Lazada. For Lazada links we fill in the price for you; change it if it's different.":
+        "ทุกชิ้นต้องมีลิงก์จาก Shopee, TikTok Shop หรือ Lazada ถ้าเป็นลิงก์ Lazada เราจะใส่ราคาให้เอง แก้ได้ถ้าไม่ตรง",
     "Remove": "เอาออก", "Shop link": "ลิงก์ร้าน", "Name": "ชื่อสินค้า", "Price (฿)": "ราคา (฿)", "Size": "ไซส์",
     "Fit note (optional)": "หมายเหตุเรื่องไซส์ (ไม่บังคับ)", "Add another piece": "เพิ่มชิ้น", "Total, calculated for you": "ราคารวม คิดให้อัตโนมัติ",
     "I confirm the photo is mine and every link goes to the real item.": "ยืนยันว่ารูปเป็นของฉัน และทุกลิงก์ไปที่สินค้าจริง",
@@ -175,7 +175,8 @@ TH = {
     "Size worn in the photo": "ไซส์ที่ใส่ในรูป",
     "Pick an occasion.": "เลือกโอกาส", "Pick a style.": "เลือกสไตล์", "Pick the sizes this look comes in.": "เลือกไซส์ที่ลุคนี้มี",
     "Add at least one piece with its shop link.": "เพิ่มอย่างน้อย 1 ชิ้นพร้อมลิงก์ร้าน", "Name this piece.": "ใส่ชื่อชิ้นนี้",
-    "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG).": "ลิงก์นี้ไม่ใช่สินค้าจาก Shopee, TikTok Shop, Lazada หรือ IG",
+    "This link doesn't open a shop item (Shopee, TikTok Shop or Lazada).": "ลิงก์นี้ไม่ใช่สินค้าจาก Shopee, TikTok Shop หรือ Lazada",
+    "Pick at least one occasion.": "เลือกโอกาสอย่างน้อย 1 อย่าง", "Pick one or more.": "เลือกได้มากกว่า 1 อย่าง", "Every occasion": "ทุกโอกาส",
     "Price must be a number in baht, 1 to 100,000.": "ราคาต้องเป็นตัวเลข 1 ถึง 100,000 บาท",
     "Please confirm the photo is yours and the links are real.": "กรุณายืนยันว่ารูปเป็นของคุณ และลิงก์เป็นของจริง",
     "We couldn't open this short link. Open the item in the shop and copy its full address instead.":
@@ -244,8 +245,8 @@ TH = {
     "Posts": "โพสต์", "Platform": "ร้าน", "Affiliate": "Affiliate", "Didn't convert": "แปลงไม่สำเร็จ",
     "Convert on Affiliate links": "ไปแปลงที่หน้าลิงก์ Affiliate", "No affiliate program": "ไม่มีระบบ affiliate",
     "Nothing waiting": "ไม่มีโพสต์ที่รออยู่", "Every post is approved.": "ทุกโพสต์อนุมัติแล้ว", "Nothing waiting.": "ไม่มีโพสต์ที่รออยู่",
-    "Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, IG, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through":
-        "โพสต์ที่มีลิงก์ซึ่งแปลงเป็นลิงก์ affiliate ของเว็บอัตโนมัติไม่ได้ (Shopee, TikTok Shop, IG หรือลิงก์ Lazada ที่แปลงไม่สำเร็จ) จะรออยู่ที่นี่ ส่วนโพสต์ที่ทุกลิงก์แปลงได้เองจะขึ้นทันที ปัญหาของโพสต์ที่ขึ้นแล้วจะมาทาง",
+    "Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through":
+        "โพสต์ที่มีลิงก์ซึ่งแปลงเป็นลิงก์ affiliate ของเว็บอัตโนมัติไม่ได้ (Shopee, TikTok Shop หรือลิงก์ Lazada ที่แปลงไม่สำเร็จ) จะรออยู่ที่นี่ ส่วนโพสต์ที่ทุกลิงก์แปลงได้เองจะขึ้นทันที ปัญหาของโพสต์ที่ขึ้นแล้วจะมาทาง",
     "Waiting for an admin to approve this look. Only you and the admins can see it until then.":
         "ลุคนี้รอแอดมินอนุมัติอยู่ ตอนนี้มีแค่คุณกับแอดมินที่เห็น",
     "Not approved yet.": "ยังไม่ผ่านการอนุมัติ", "Not approved yet:": "ยังไม่ผ่านการอนุมัติ:", "Edit the look": "แก้ไขลุค",

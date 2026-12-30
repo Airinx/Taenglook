@@ -694,7 +694,7 @@ def test_post_form_has_no_sizes_box_and_sizes_come_from_pieces(app, client):
 
 def test_feed_is_random_by_default_and_stable_with_a_seed(client):
     import re as _re
-    ids = lambda html: _re.findall(r'href="/looks/(\d+)"', html)
+    ids = lambda html: list(dict.fromkeys(_re.findall(r'href="/looks/(\d+)"', html)))
     page = client.get("/").get_data(as_text=True)
     assert 'value="random" selected' in page
     a = ids(client.get("/?seed=11").get_data(as_text=True))
@@ -874,3 +874,43 @@ def test_old_database_gets_the_gender_column_and_keeps_its_looks(app):
 def test_no_size_filter_and_old_size_links_still_work(client):
     assert 'name="size"' not in client.get("/").get_data(as_text=True)
     assert feed_ids(client, "/?size=M&page=5") == feed_ids(client, "/?page=5")
+
+
+def test_a_look_can_be_for_several_occasions(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, occasion=["Work", "Date"], title="Two occasions"),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    assert r.status_code == 302
+    with app.app_context():
+        from outfit.db import query
+        from outfit.db import execute
+        row = query("SELECT id, occasion FROM looks WHERE title = 'Two occasions'", one=True)
+        execute("UPDATE looks SET approval = 'approved' WHERE id = ?", (row["id"],))  # Shopee link: an admin approves
+    assert row["occasion"] == "Date,Work"
+    for o in ("Date", "Work"):
+        assert "Two occasions" in client.get(f"/?occasion={o}").get_data(as_text=True)
+    assert "Two occasions" not in client.get("/?occasion=Party").get_data(as_text=True)
+    r = client.post("/post", data={**post_data(token, occasion=[]), "photos": (tiny_jpeg(), "a.jpg")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400 and "Pick at least one occasion." in r.get_data(as_text=True)
+
+
+def test_ig_links_are_no_longer_accepted(app, client):
+    login(client)
+    token = csrf(client, "/post")
+    r = client.post("/post", data={**post_data(token, item_url="https://www.instagram.com/p/abc/"),
+                                   "photos": (tiny_jpeg(), "a.jpg")}, content_type="multipart/form-data")
+    assert r.status_code == 400 and "Shopee, TikTok Shop or Lazada" in r.get_data(as_text=True)
+
+
+def test_swipe_can_use_every_occasion(client):
+    page = client.get("/swipe").get_data(as_text=True)
+    assert 'value="all"' in page and "Every occasion" in page
+    deck = client.get("/swipe/deck?occasion=all").get_data(as_text=True)
+    assert deck.count('"id":') > 7 or deck.count("data-id") > 7 or "Every occasion" in deck
+
+
+def test_card_photo_links_to_the_look(client):
+    page = client.get("/").get_data(as_text=True)
+    assert '<a class="photo" href="/looks/' in page

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Swiping {{ occasion }} · Taenglook{% endblock %}
+{% block title %}Swiping {{ 'Every occasion' if occasion == 'all' else occasion }} · Taenglook{% endblock %}
 {% block head %}<script src="{{ url_for('static', filename='js/swipe.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="wrap">
@@ -9,7 +9,7 @@
       <div class="swipe-top">
         <a class="icon-btn" href="{{ url_for('main.swipe_start') }}" aria-label="Change category">{{ icon('close') }}</a>
         <div style="text-align:center">
-          <h6 id="swipe-title">{{ occasion }}</h6>
+          <h6 id="swipe-title">{{ 'Every occasion' if occasion == 'all' else occasion }}</h6>
           <div class="caption">{{ budget_label }} budget · <span data-progress>1</span> of {{ total }}</div>
         </div>
         <span class="liked-count" aria-live="polite">{{ icon('heart-filled') }}<span data-liked-count>{{ liked | length }}</span> liked</span>

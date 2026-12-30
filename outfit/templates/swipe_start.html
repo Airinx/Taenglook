@@ -12,8 +12,10 @@
     <fieldset style="border:0;padding:0;margin:0">
       <legend class="sr-only">Occasion</legend>
       <div class="tiles">
+        <label class="tile"><input type="radio" name="occasion" value="all" checked required>
+          <span class="tile-name">Every occasion</span><span class="caption">{{ total }} looks</span></label>
         {% for o in occasions if counts.get(o) %}
-          <label class="tile"><input type="radio" name="occasion" value="{{ o }}" {% if loop.first %}checked{% endif %} required>
+          <label class="tile"><input type="radio" name="occasion" value="{{ o }}" required>
             <span class="tile-name">{{ short.get(o, o) }}</span><span class="caption">{{ counts.get(o, 0) }} looks</span></label>
         {% endfor %}
       </div>

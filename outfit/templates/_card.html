@@ -10,12 +10,12 @@
               aria-label="{{ 'Remove from saved' if look.saved else 'Save look' }}: {{ look.title }}">{{ icon('heart') }}</button>
     </form>
   {% endif %}
-  <div class="photo">
-    {% if look.cover %}<img src="{{ look.cover }}" alt="Full-body photo of {{ look.title }}" loading="lazy" width="300" height="400">{% endif %}
+  <a class="photo" href="{{ url_for('main.look', look_id=look.id) }}" tabindex="-1" aria-hidden="true">
+    {% if look.cover %}<img src="{{ look.cover }}" alt="" loading="lazy" width="300" height="400">{% endif %}
     {% if look.platform_list %}
       <span class="badge">{{ look.platform_list[0] }}</span>
     {% endif %}
-  </div>
+  </a>
   <div class="meta">
     <h2 class="title body-text" style="font-family:var(--sans);font-size:15px;line-height:22px"><a href="{{ url_for('main.look', look_id=look.id) }}">{{ look.title }}</a></h2>
     <div class="total"><span class="price">{{ look.total | baht }}</span> <span class="caption">total · {{ look.pieces }} pcs</span></div>

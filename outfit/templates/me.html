@@ -53,7 +53,7 @@
         {% for p in posts %}
           <tr>
             <td><a href="{{ url_for('main.look', look_id=p.id) }}" class="strong">{{ p.title }}</a></td>
-            <td>{{ p.occasion }}</td>
+            <td>{% for o in p.occasion | occasions %}<span>{{ o }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</td>
             <td class="num">{{ p.clicks }}</td>
             <td class="num">{{ p.save_count }}</td>
             <td class="num">{{ p.earned | baht }}</td>

@@ -3,14 +3,14 @@
 {% from "admin/_report_rows.html" import reject_box %}
 {% block admin %}
 <div class="page-head" style="padding-top:0"><h1>Waiting for approval</h1></div>
-<p class="muted" style="max-width:720px">Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, IG, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through <a href="{{ url_for('admin.reports') }}">Reported posts</a>.</p>
+<p class="muted" style="max-width:720px">Posts with links we can't turn into our affiliate link automatically (Shopee, TikTok Shop, or a Lazada link that didn't convert) wait here. Posts where every link converted by itself go live straight away. Problems with live posts come in through <a href="{{ url_for('admin.reports') }}">Reported posts</a>.</p>
 {% for l in looks %}
 <section class="panel approval">
   <div class="approval-head">
     <a href="{{ url_for('main.look', look_id=l.id) }}">{% if l.cover %}<img src="{{ l.cover }}" alt="Photo of {{ l.title }}" width="72" height="96">{% endif %}</a>
     <div style="flex:1;min-width:0">
       <a class="strong" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a>
-      <p class="caption" style="margin:2px 0 0">@{{ l.username }} · {{ l.occasion }} · {{ l.total | baht }} · {{ l.updated_at | ago }}</p>
+      <p class="caption" style="margin:2px 0 0">@{{ l.username }} · {% for o in l.occasion | occasions %}<span>{{ o }}</span>{% if not loop.last %}, {% endif %}{% endfor %} · {{ l.total | baht }} · {{ l.updated_at | ago }}</p>
     </div>
     <div class="actions">
       <form method="post" action="{{ url_for('admin.approve', look_id=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="approve"><button class="btn btn-primary btn-sm" type="submit">Approve</button></form>

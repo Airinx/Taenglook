@@ -167,7 +167,7 @@ main { padding-bottom: calc(var(--nav-h) + var(--s5)); min-height: 70vh; }
 @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); } }
 .card { position: relative; background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 8px 8px 14px; }
-.card .photo { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-300); }
+.card .photo { display: block; position: relative; z-index: 1; aspect-ratio: 3 / 4; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-300); }
 .card .photo img { width: 100%; height: 100%; object-fit: cover; }
 .card .photo .badge { position: absolute; left: 10px; bottom: 10px; }
 .card .like-btn { position: absolute; right: 16px; top: 16px; z-index: 2; border-width: 1px; }

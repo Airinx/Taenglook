@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .db import execute, get_db, query
-from .looks import GENDERS, OCCASIONS, SIZES, STYLES, get_look
+from .looks import GENDERS, OCCASIONS, SIZES, STYLES, get_look, occasion_list
 from .affiliate import convert_look, is_short_link
 from .security import detect_platform, login_required, safe_next
 from .server_session import ts, utcnow
@@ -62,7 +62,7 @@ def read_form():
         })
     return {
         "title": f.get("title", "").strip()[:60],
-        "occasion": f.get("occasion", ""),
+        "occasions": [o for o in OCCASIONS if o in f.getlist("occasion")],
         "gender": f.get("gender", ""),
         "style": f.get("style", ""),
         "sizes": [],  # filled from the pieces' sizes in sizes_from_pieces()
@@ -76,8 +76,8 @@ def validate(form, posting, photo_count):
     errors = {}
     if not form["title"]:
         errors["title"] = "Give the look a short name."
-    if form["occasion"] not in OCCASIONS:
-        errors["occasion"] = "Pick an occasion."
+    if not form["occasions"]:
+        errors["occasion"] = "Pick at least one occasion."
     if form["gender"] not in GENDERS:
         errors["gender"] = "Pick who this look is for."
     if form["style"] not in STYLES:
@@ -89,7 +89,7 @@ def validate(form, posting, photo_count):
         if not p["name"]:
             errors[f"piece{i}"] = "Name this piece."
         elif not p["platform"]:
-            errors[f"piece{i}"] = "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG)."
+            errors[f"piece{i}"] = "This link doesn't open a shop item (Shopee, TikTok Shop or Lazada)."
         elif is_short_link(p["url"]):
             errors[f"piece{i}"] = ("We couldn't open this short link. Open the item in the shop and copy its "
                                    "full address instead.")
@@ -112,17 +112,18 @@ def validate(form, posting, photo_count):
 def store(form, look_id, status, new_photos):
     db = get_db()
     sizes = ",".join(sizes_from_pieces(form["pieces"]))
+    occasion = ",".join(form["occasions"])
     if look_id is None:
         cur = db.execute(
             "INSERT INTO looks (user_id, title, occasion, gender, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (g.user["id"], form["title"], form["occasion"], form["gender"], form["style"], sizes, status),
+            (g.user["id"], form["title"], occasion, form["gender"], form["style"], sizes, status),
         )
         look_id = cur.lastrowid
         old_items = {}
     else:
         db.execute(
             "UPDATE looks SET title = ?, occasion = ?, gender = ?, style = ?, sizes = ?, status = ?, updated_at = datetime('now') WHERE id = ?",
-            (form["title"], form["occasion"], form["gender"], form["style"], sizes, status, look_id),
+            (form["title"], occasion, form["gender"], form["style"], sizes, status, look_id),
         )
         old_items = {str(r["id"]): dict(r) for r in db.execute("SELECT * FROM items WHERE look_id = ?", (look_id,))}
 
@@ -243,7 +244,7 @@ def handle(look=None):
 
 def decide_approval(look_id, previous, links_changed):
     """Live straight away when every link became our affiliate link automatically (Lazada).
-    Any other link (Shopee, TikTok Shop, IG, or a Lazada link that didn't convert) waits for an admin."""
+    Any other link (Shopee, TikTok Shop, or a Lazada link that didn't convert) waits for an admin."""
     db = get_db()
     manual = db.execute(
         """SELECT COUNT(*) AS n FROM items WHERE look_id = ?
@@ -268,7 +269,7 @@ def flash_posted(approval, edited=False):
 
 
 def blank_form():
-    return {"title": "", "occasion": "", "gender": "", "style": "", "sizes": [], "confirm": False,
+    return {"title": "", "occasions": [], "gender": "", "style": "", "sizes": [], "confirm": False,
             "pieces": [{"id": "", "name": "", "url": "", "price": "", "size": "", "fit_note": ""}],
             "keep_photos": [], "pending_photos": []}
 
@@ -375,7 +376,7 @@ def edit(look_id):
         return render_template("post_form.html", form=form, errors=errors, look=look,
                                occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES), 400
     form = {
-        "title": look["title"], "occasion": look["occasion"], "gender": look["gender"], "style": look["style"],
+        "title": look["title"], "occasions": occasion_list(look["occasion"]), "gender": look["gender"], "style": look["style"],
         "sizes": [s for s in look["sizes"].split(",") if s], "confirm": True,
         "pieces": [{**i, "id": str(i["id"])} for i in look["items"]], "keep_photos": look["photos"],
     }

@@ -68,7 +68,7 @@ LOOKS = [
     ("Weekend cafe stripes", "Cafe / hangout", "Korean", "S,M,L", "namwan.wears", ("#E7E9EC", "#C4CFDE", "#E9E2D2", "skirt"),
      [("Blue stripe shirt", "Shopee", 240, "S–L", ""), ("Cream midi skirt", "Shopee", 290, "S–L", ""), ("White sneakers", "Shopee", 350, "EU 37–39", "")]),
     ("Brown tones coffee date", "Cafe / hangout", "Vintage", "M", "mintstyle", ("#ECE3D8", "#8C6A4F", "#D7C4A8", "pants"),
-     [("Brown knit vest", "IG shop", 350, "M", ""), ("Cream wide trousers", "Shopee", 320, "M", ""), ("Brown loafers", "Shopee", 290, "EU 38", "")]),
+     [("Brown knit vest", "Shopee", 350, "M", ""), ("Cream wide trousers", "Shopee", 320, "M", ""), ("Brown loafers", "Shopee", 290, "EU 38", "")]),
     ("Oversized tee + shorts", "Cafe / hangout", "Street", "M,L,XL", "tonkla.fit", ("#E6E4E0", "#B6B9A4", "#3E4249", "pants"),
      [("Olive oversized tee", "Shopee", 199, "M–XL", ""), ("Black nylon shorts", "Shopee", 250, "M–XL", ""), ("Grey running shoes", "Shopee", 450, "EU 41–44", "")]),
     ("Red dinner date", "Date", "Minimal", "S,M", "mintstyle", ("#EFE4E0", "#A63A32", "#A63A32", "dress"),
@@ -92,7 +92,7 @@ LOOKS = [
     ("Pool party linen", "Party", "Minimal", "M,L", "tonkla.fit", ("#E4E9EA", "#F1EDE4", "#C6B79E", "pants"),
      [("White linen shirt", "Lazada", 320, "M–L", ""), ("Beige linen shorts", "Lazada", 260, "M–L", ""), ("Leather sandals", "Lazada", 350, "EU 42", "")]),
     ("Thai-theme party", "Party", "Vintage", "Free size", "namwan.wears", ("#ECE4D9", "#C9A15E", "#6B3B3B", "skirt"),
-     [("Gold lace blouse", "IG shop", 450, "Free size", ""), ("Maroon wrap sarong skirt", "IG shop", 390, "Free size", ""), ("Gold flat sandals", "Shopee", 220, "EU 38", "")]),
+     [("Gold lace blouse", "Shopee", 450, "Free size", ""), ("Maroon wrap sarong skirt", "Shopee", 390, "Free size", ""), ("Gold flat sandals", "Shopee", 220, "EU 38", "")]),
     ("Street smart casual", "Work", "Street", "L,XL", "tonkla.fit", ("#E2E3E2", "#6E7468", "#2C2F33", "pants"),
      [("Olive overshirt", "Shopee", 450, "L–XL", ""), ("Black tapered pants", "Shopee", 350, "L–XL", ""), ("Black minimal sneakers", "Shopee", 590, "EU 43", "")]),
     ("Black tie for him", "Formal / wedding", "Smart casual", "M,L", "tonkla.fit", ("#E1E1E1", "#1F2125", "#1F2125", "pants"),
@@ -105,7 +105,6 @@ PLATFORM_URLS = {
     "Shopee": "https://shopee.co.th/product/{a}/{b}",
     "TikTok Shop": "https://shop.tiktok.com/view/product/{a}{b}",
     "Lazada": "https://www.lazada.co.th/products/i{a}-s{b}.html",
-    "IG shop": "https://www.instagram.com/p/demo{a}/",
 }
 
 

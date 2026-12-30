@@ -7,7 +7,7 @@
 <div class="wrap">
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{{ url_for('main.feed') }}">Discover</a> /
-    <a href="{{ url_for('main.feed', occasion=look.occasion) }}">{{ look.occasion }}</a> /
+    {% set occ = look.occasion | occasions %}{% if occ %}<a href="{{ url_for('main.feed', occasion=occ[0]) }}">{{ occ[0] }}</a> /{% endif %}
     <span>{{ look.title }}</span>
   </nav>
   {% if look.status == 'live' and look.approval == 'pending' %}
@@ -45,7 +45,7 @@
       </div>
       <h1>{{ look.title }}</h1>
       <div class="chips" style="gap:6px">
-        <span class="badge tag">{{ look.occasion }}</span>
+        {% for o in look.occasion | occasions %}<span class="badge tag">{{ o }}</span>{% endfor %}
         {% if look.gender in ('women', 'men') %}<span class="badge tag">{{ genders[look.gender] }}</span>{% endif %}
         <span class="badge tag">{{ look.style }}</span>
         {% if look.size_label %}<span class="badge tag">{{ look.size_label }}</span>{% endif %}
@@ -97,7 +97,7 @@
 
   {% if more %}
   <section class="more-looks" aria-labelledby="more-title">
-    <h4 id="more-title">More {{ look.occasion | lower }} looks</h4>
+    <h4 id="more-title">More {{ (look.occasion | occasions | first or '') | lower }} looks</h4>
     <div class="grid">{% for l in more %}{{ outfit_card(l) }}{% endfor %}</div>
   </section>
   {% endif %}

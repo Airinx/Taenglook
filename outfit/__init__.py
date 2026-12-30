@@ -182,6 +182,11 @@ def create_app(test_config=None):
             "full_site_url": app.config["FULL_SITE_URL"],
         }
 
+    @app.template_filter("occasions")
+    def occasions_filter(value):
+        from .looks import occasion_list
+        return occasion_list(value)
+
     @app.template_filter("baht")
     def baht(value):
         return "฿{:,.0f}".format(value or 0)

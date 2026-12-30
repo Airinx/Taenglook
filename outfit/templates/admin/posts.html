@@ -10,7 +10,7 @@
     <thead><tr><th>Post</th><th>Occasion</th><th>Looks for</th><th>Total</th><th>Approval</th><th><span class="sr-only">Action</span></th></tr></thead>
     <tbody>{% for l in looks %}
       <tr><td><a class="strong" href="{{ url_for('main.look', look_id=l.id) }}">{{ l.title }}</a><br><span class="caption">@{{ l.username }} · {{ l.created_at | ago }}</span></td>
-        <td>{{ l.occasion }}</td>
+        <td>{% for o in l.occasion | occasions %}<span>{{ o }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</td>
         <td><form method="post" action="{{ url_for('admin.set_gender', look_id=l.id) }}" data-autosubmit><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select class="sort-select" name="gender" aria-label="Looks for">{% for key, label in genders.items() %}<option value="{{ key }}" {% if l.gender == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><noscript><button class="btn btn-sm btn-secondary" type="submit">Save</button></noscript></form></td><td class="num">{{ l.total | baht }}</td><td>{% if l.approval == 'pending' %}<a class="badge warning" href="{{ url_for('admin.approvals') }}">Waiting</a>{% elif l.approval == 'rejected' %}<span class="badge danger">Not approved</span>{% else %}<span class="badge verified">Approved</span>{% endif %}</td>
         <td class="actions">
           {% set acts = [('hide', 'Hide', 'btn-secondary'), ('remove', 'Remove', 'btn-danger')] if status == 'live' else ([('restore', 'Restore', 'btn-secondary')] if status in ('hidden', 'removed') else []) %}

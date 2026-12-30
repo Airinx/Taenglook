@@ -47,7 +47,8 @@
         </label>
         <fieldset class="field" style="border:0;padding:0">
           <legend class="label-text strong" style="margin-bottom:8px">Occasion</legend>
-          <div class="chips">{% for o in occasions %}<label class="chip-input"><input type="radio" name="occasion" value="{{ o }}" {% if form.occasion == o %}checked{% endif %} required><span class="chip">{{ o }}</span></label>{% endfor %}</div>
+          <span class="help" style="margin:-4px 0 8px">Pick one or more.</span>
+          <div class="chips">{% for o in occasions %}<label class="chip-input"><input type="checkbox" name="occasion" value="{{ o }}" {% if o in form.occasions %}checked{% endif %}><span class="chip">{{ o }}</span></label>{% endfor %}</div>
           {% if errors.occasion %}<span class="error-text">{{ errors.occasion }}</span>{% endif %}
         </fieldset>
         <fieldset class="field" style="border:0;padding:0">
@@ -62,7 +63,7 @@
         </fieldset>
 
         <h5 style="margin:24px 0 4px">Pieces</h5>
-        <p class="caption">Every piece needs a shop link from Shopee, TikTok Shop, Lazada or an IG shop. For Lazada links we fill in the price for you; change it if it's different.</p>
+        <p class="caption">Every piece needs a shop link from Shopee, TikTok Shop or Lazada. For Lazada links we fill in the price for you; change it if it's different.</p>
         {% if errors.pieces %}<span class="error-text" style="color:var(--danger);display:block;margin-bottom:8px">{{ errors.pieces }}</span>{% endif %}
         <div data-pieces>
           {% for p in form.pieces %}

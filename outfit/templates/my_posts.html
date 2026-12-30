@@ -39,7 +39,7 @@
           {% if p.rejected %}<span class="badge danger">{{ p.rejected }} link{{ 's' if p.rejected > 1 }} rejected</span>{% endif %}
         </div>
         {% if p.status == 'live' and p.approval == 'rejected' and p.approval_reason %}<div class="reject-note" style="margin:6px 0"><span class="strong">Admin:</span> {{ p.approval_reason }}</div>{% endif %}
-        <p class="caption" style="margin:4px 0 10px">{{ p.occasion }} · {{ p.pieces }} piece{{ 's' if p.pieces != 1 }} · {{ p.total | baht }} · {{ p.save_count }} save{{ 's' if p.save_count != 1 }}</p>
+        <p class="caption" style="margin:4px 0 10px">{% for o in p.occasion | occasions %}<span>{{ o }}</span>{% if not loop.last %}, {% endif %}{% endfor %} · {{ p.pieces }} piece{{ 's' if p.pieces != 1 }} · {{ p.total | baht }} · {{ p.save_count }} save{{ 's' if p.save_count != 1 }}</p>
         <div class="row-gap" style="gap:8px">
           <a class="btn btn-secondary btn-sm" href="{{ url_for('posts.edit', look_id=p.id) }}">{{ icon('edit') }}Edit</a>
           <form method="post" action="{{ url_for('posts.delete', look_id=p.id) }}" data-confirm="Delete “{{ p.title }}”? This can't be undone.">

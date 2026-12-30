@@ -9,7 +9,7 @@ OCCASIONS = ["Formal / wedding", "Concert / themed", "Cafe / hangout", "Date", "
 STYLES = ["Minimal", "Street", "Korean", "Y2K", "Vintage", "Smart casual"]
 GENDERS = {"women": "Women", "men": "Men", "unisex": "Anyone"}  # what a poster picks
 SIZES = ["XS", "S", "M", "L", "XL", "Free size"]
-SHOPS = ["Shopee", "TikTok Shop", "Lazada", "IG shop"]
+SHOPS = ["Shopee", "TikTok Shop", "Lazada"]
 BUDGETS = {
     "u500": ("Under ฿500", 0, 499),
     "500-1000": ("฿500–1,000", 500, 1000),
@@ -17,6 +17,12 @@ BUDGETS = {
     "1500plus": ("฿1,500+", 1501, 10**9),
 }
 SORTS = {"random": "Random", "saved": "Most saved", "new": "Newest", "low": "Lowest total"}
+
+
+
+def occasion_list(value):
+    """A look can be for several occasions; they are kept as one comma-separated text."""
+    return [o for o in (value or "").split(",") if o]
 
 # Short names used by the swipe page and the phone chips.
 SHORT = {"Concert / themed": "Concert", "Cafe / hangout": "Cafe"}
@@ -91,8 +97,8 @@ def find_looks(filters, limit=48, offset=0, status="live"):
     having = []
 
     if filters.get("occasion"):
-        where.append("l.occasion = ?")
-        params.append(filters["occasion"])
+        where.append("(',' || l.occasion || ',') LIKE ?")
+        params.append("%," + filters["occasion"] + ",%")
     if filters.get("gender") in ("women", "men"):
         where.append("l.gender IN (?, 'unisex')")  # looks for anyone show up in both
         params.append(filters["gender"])
