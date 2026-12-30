@@ -40,6 +40,13 @@ TH = {
         "ดูลุคได้ฟรีเสมอ ต้องมีบัญชีแค่ตอนบันทึก โพสต์ หรือรายงานเท่านั้น",
     "Email": "อีเมล", "Password": "รหัสผ่าน", "or": "หรือ", "Continue with Google": "ดำเนินการต่อด้วย Google",
     "New here?": "เพิ่งมาครั้งแรก?", "Not now, keep browsing": "ไว้ก่อน ดูลุคต่อ",
+    # ---- retro desktop (home page)
+    "Get dressed": "เริ่มแต่งตัว", "The getting-dressed program. Drag the windows around.": "โปรแกรมช่วยแต่งตัว ลากหน้าต่างเล่นได้",
+    "The getting-dressed program": "โปรแกรมช่วยแต่งตัว",
+    "Wardrobe": "ตู้เสื้อผ้า", "Where to buy": "พิกัดทุกชิ้น", "Notice": "แจ้งเตือน", "Budget check": "เช็กงบ",
+    "We noticed you've been standing at the wardrobe for 20 minutes": "ตรวจพบว่ายืนหน้าตู้มาแล้ว 20 นาที",
+    "Pick for me": "ช่วยเลือกที", "Let me stand here": "ขอยืนต่อ", "Close window": "ปิดหน้าต่าง",
+    "Out of a ฿1,500 budget": "ใช้ไปจากงบ ฿1,500", "See this look": "ดูชุดนี้", "Another one": "สุ่มใหม่",
     # ---- feed / filters
     "All": "ทั้งหมด", "Every look shows its shop links and total price.": "ทุกลุคมีลิงก์ร้านและราคารวมให้ครบ",
     "Filter looks": "กรองลุค", "Clear all": "ล้างทั้งหมด", "Occasion": "โอกาส", "Style": "สไตล์", "Total budget": "งบรวม",
@@ -272,6 +279,8 @@ TH = {
 
 # (regex, function(match, tr) -> Thai). Checked in order when there's no exact match.
 PATTERNS = [
+    (r"^(฿[\d,]+) left for snacks$", lambda m, tr: f"เหลือค่าขนมอีก {m[1]}"),
+    (r"^(฿[\d,]+) over budget$", lambda m, tr: f"เกินงบไป {m[1]}"),
     (r"^Your look “(.+)” was approved and is now on Discover\.$", lambda m, tr: f"ลุค “{m[1]}” อนุมัติแล้ว ขึ้นหน้าค้นหาลุคแล้ว"),
     (r"^Your look “(.+)” wasn't approved yet\.$", lambda m, tr: f"ลุค “{m[1]}” ยังไม่ผ่านการอนุมัติ"),
     (r"^“(.+)” is approved and live\.$", lambda m, tr: f"อนุมัติ “{m[1]}” แล้ว ขึ้นเว็บแล้ว"),

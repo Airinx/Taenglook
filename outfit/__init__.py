@@ -72,6 +72,8 @@ def create_app(test_config=None):
         SHOPEE_CUSTOM_LINK_URL="https://affiliate.shopee.co.th/offer/custom_link",
         # Two-step verification (Google Authenticator). Off by default; set TWO_STEP=on to bring it back.
         TWO_STEP=os.environ.get("TWO_STEP", "off").lower() in ("1", "on", "true", "yes"),
+        # Look of the whole site: "retro" (desktop from the year 2000) or "classic" (the first design).
+        SITE_THEME=os.environ.get("SITE_THEME", "retro").lower(),
         PREVIEW_MODE=False,
         FULL_SITE_URL=os.environ.get("FULL_SITE_URL", ""),
     )
@@ -176,6 +178,7 @@ def create_app(test_config=None):
             "role": g.get("role", "guest"),
             "google_enabled": bool(app.config["GOOGLE_CLIENT_ID"]),
             "preview_mode": app.config["PREVIEW_MODE"],
+            "retro": app.config["SITE_THEME"] != "classic",
             "full_site_url": app.config["FULL_SITE_URL"],
         }
 

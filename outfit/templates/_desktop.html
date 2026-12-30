@@ -1,0 +1,59 @@
+{# Retro home page: one real look opened as windows on a desktop. Works without JavaScript; retro.js adds dragging. #}
+{% set left = 1500 - featured.total %}
+<section class="desk wrap" data-desk aria-label="Taenglook">
+  <div class="desk-col">
+    <div class="desk-brand">
+      <p class="desk-logo">Taenglook</p>
+      <p class="desk-sub desk-wide">The getting-dressed program. Drag the windows around.</p>
+      <p class="desk-sub desk-phone">The getting-dressed program</p>
+    </div>
+    <div class="win win-cabinet" data-win>
+      <div class="win-bar" data-drag><span>Wardrobe</span></div>
+      <div class="win-well folders">
+        {% for o in occasions %}
+        <a class="folder" href="{{ url_for('main.feed', occasion=o) }}">
+          <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h12l4 5h22a2 2 0 0 1 2 2v25a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#FFD84A" stroke="#1A1A2E" stroke-width="2" stroke-linejoin="round"/><path d="M3 14h42" stroke="#1A1A2E" stroke-width="2"/><path d="M24 18.500c2.600 0 2.600 3.500 0 4v1.500l9 5.500H15l9-5.500" fill="none" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>{{ short.get(o, o) }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="win win-notice" data-win data-notice>
+      <div class="win-bar" data-drag><span>Notice</span><button class="win-x" type="button" data-notice-close aria-label="Close window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="notice-body">
+        <svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 4L50 47H2Z" fill="#FFE14A" stroke="#1A1A2E" stroke-width="2.500" stroke-linejoin="round"/><path d="M26 19v14" stroke="#1A1A2E" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="40.500" r="2.800" fill="#1A1A2E"/></svg>
+        <p>We noticed you've been standing at the wardrobe for 20 minutes</p>
+      </div>
+      <div class="notice-foot"><a class="btn btn-primary" href="{{ url_for('main.swipe_start') }}">Pick for me</a><button class="btn btn-secondary" type="button" data-notice-close>Let me stand here</button></div>
+    </div>
+  </div>
+  <div class="desk-col">
+    <div class="win win-look" data-win>
+      <div class="win-bar" data-drag><span>{{ featured.title }}</span></div>
+      <a class="win-well look-shot" href="{{ url_for('main.look', look_id=featured.id) }}">{% if featured.photos %}<img src="{{ featured.photos[0] }}" alt="Full-body photo of {{ featured.title }}" width="600" height="800" draggable="false">{% endif %}</a>
+      <div class="win-foot"><a class="btn btn-primary" href="{{ url_for('main.look', look_id=featured.id) }}">See this look</a><a class="btn btn-secondary" href="{{ url_for('main.feed') }}">Another one</a></div>
+    </div>
+  </div>
+  <div class="desk-col">
+    <div class="win win-list" data-win>
+      <div class="win-bar" data-drag><span>Where to buy</span></div>
+      <div class="win-well">
+        {% for item in featured['items'] %}
+        <div class="buy">
+          <div><div class="strong">{{ item.name }}</div><div class="caption">{{ item.size }}</div></div>
+          <div class="right"><div class="price">{{ item.price | baht }}</div>
+            {% if item.link_status != 'rejected' %}<a href="{{ url_for('main.go', item_id=item.id) }}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Shop {{ item.name }} on {{ item.platform }} (opens in a new tab)">{{ item.platform }}</a>{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="win win-budget" data-win>
+      <div class="win-bar" data-drag><span>Budget check</span></div>
+      <div class="budget-body">
+        <div class="budget-top"><span>Out of a ฿1,500 budget</span><strong>{{ featured.total | baht }}</strong></div>
+        <div class="meter win-well" aria-hidden="true"><span style="width:{{ [100, (featured.total / 15) | round | int] | min }}%"></span></div>
+        <div>{% if left >= 0 %}<span>{{ left | baht }} left for snacks</span>{% else %}<span>{{ (-left) | baht }} over budget</span>{% endif %}</div>
+      </div>
+    </div>
+  </div>
+</section>

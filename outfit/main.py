@@ -81,8 +81,12 @@ def feed():
     more_args["page"] = [str(page + 1)]
     if f["sort"] == "random":
         more_args["seed"] = [str(f["seed"])]
+    # Retro theme: the plain home page opens on a "desktop" with one look and all its shop links.
+    featured = None
+    if current_app.config["SITE_THEME"] != "classic" and looks and page == 1 and not active_chips(f) and "sort" not in request.args:
+        featured = get_look(looks[0]["id"])
     return render_template(
-        "feed.html", looks=looks, count=count, f=f, chips=active_chips(f),
+        "feed.html", looks=looks, count=count, f=f, chips=active_chips(f), featured=featured,
         occasions=OCCASIONS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,
         short=SHORT, more_url=url_for("main.feed", **more_args) if count > len(looks) else None,
     )

@@ -801,3 +801,17 @@ def test_no_more_link_verification_on_public_pages(client):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+# ------------------------------------------------------------ retro theme
+def test_retro_home_shows_a_look_with_its_shop_links(client):
+    html = client.get("/").get_data(as_text=True)
+    desk = html.split("data-desk", 1)[1].split("</section>", 1)[0]
+    assert "css/retro.css" in html
+    assert "/go/" in desk and "/looks/" in desk
+    assert "data-desk" not in client.get("/?occasion=Date").get_data(as_text=True)  # a filtered feed goes straight to the looks
+
+
+def test_classic_theme_brings_the_first_design_back(tmp_path):
+    html = make_app(tmp_path, SITE_THEME="classic").test_client().get("/").get_data(as_text=True)
+    assert "retro" not in html and "data-desk" not in html

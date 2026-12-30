@@ -9,11 +9,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% if retro %}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/retro.css') }}">
+  <script src="{{ url_for('static', filename='js/retro.js') }}" defer></script>
+  {% endif %}
   <script type="application/json" id="i18n">{{ (js_i18n() if current_lang() == 'th' else '{}') | safe }}</script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}{% if preview_mode %} preview{% endif %}" data-logged-in="{{ '1' if current_user else '0' }}">
+<body class="{% block body_class %}{% endblock %}{% if preview_mode %} preview{% endif %}{% if retro %} retro{% endif %}" data-logged-in="{{ '1' if current_user else '0' }}">
 {% set path = request.path %}
 {% if preview_mode %}
 <div class="preview-banner" role="note">
