@@ -5,7 +5,7 @@
 GitHub Pages can only serve files, so this renders the public pages
 (feed, each occasion, each look, swipe intro) from the real Flask app with
 demo data. Anything that needs the server (log-in, saving, posting, admin)
-links to the full site instead: set FULL_SITE_URL to your Render address.
+links to the full site instead: set FULL_SITE_URL to the full site address.
 """
 import html
 import os

@@ -40,7 +40,7 @@ The site opens in the **retro** theme (a desktop from the year 2000): `static/cs
 
 ## GitHub Pages preview
 
-GitHub Pages can only host files, so `scripts/build_static.py` renders the public pages (feed, occasions, looks) from the app with demo data, and `.github/workflows/pages.yml` publishes them on every push. Log-in, posting and admin need the Python server, so those links go to the full site. Set the repo variable `FULL_SITE_URL` (Settings → Secrets and variables → Actions → Variables) to your Render address.
+GitHub Pages can only host files, so `scripts/build_static.py` renders the public pages (feed, occasions, looks) from the app with demo data, and `.github/workflows/pages.yml` publishes them on every push. Log-in, posting and admin need the Python server, so those links go to the full site. Set the repo variable `FULL_SITE_URL` (Settings → Secrets and variables → Actions → Variables) to the full site address (default https://taenglook.duckdns.org).
 
 ## Put it on GitHub
 

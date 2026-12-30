@@ -1,7 +1,8 @@
 name: GitHub Pages preview
-# Runs only by hand: GitHub Pages is off while the repo is private (free plan), so every push failed.
-# If the repo goes public again, add back:  push: { branches: [main] }
+# GitHub Pages on the free plan needs a public repo. If the repo goes private, remove the push trigger.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +23,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python scripts/build_static.py
         env:
-          FULL_SITE_URL: ${{ vars.FULL_SITE_URL || 'https://outfit-ideas.onrender.com' }}   # Render address (override with a repo variable)
+          FULL_SITE_URL: ${{ vars.FULL_SITE_URL || 'https://taenglook.duckdns.org' }}   # full site on AWS (override with a repo variable)
           PAGES_PREFIX: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
         with:
