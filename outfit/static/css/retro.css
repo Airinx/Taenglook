@@ -36,7 +36,13 @@ body.retro {
 .win-bar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win-look > .win-bar { background: var(--blue); }
 .win-x { width: 44px; height: 38px; margin: 3px 0; padding: 0; display: grid; place-items: center; background: var(--surface-100); color: var(--ink); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); cursor: pointer; }
+.win-x[hidden] { display: none; }
 .win-x svg { width: 20px; height: 20px; }
+.win-x .i-play, .win-x.is-paused .i-pause { display: none; }
+.win-x.is-paused .i-play { display: inline; }
+.win-look:not([hidden]) .look-shot img { animation: look-in .3s ease-out; }
+@keyframes look-in { from { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .win-look:not([hidden]) .look-shot img { animation: none; } }
 .win-well { background: #fff; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
 
 /* ---------- home desktop ---------- */

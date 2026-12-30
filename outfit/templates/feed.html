@@ -3,7 +3,7 @@
 {% from "_card.html" import outfit_card %}
 {% block title %}{{ (f.occasion ~ ' looks · Taenglook') if f.occasion else 'Taenglook · Outfit ideas with shop links' }}{% endblock %}
 {% block content %}
-{% if featured %}{% include "_desktop.html" %}{% endif %}
+{% if featured %}{% set features = featured %}{% include "_desktop.html" %}{% endif %}
 <div class="wrap">
   {# Phone: search + filter button, occasion chips, summary (wireframe p.1) #}
   <form class="feed-mobile-bar" action="{{ url_for('main.feed') }}" method="get" role="search">

@@ -808,10 +808,24 @@ def test_retro_home_shows_a_look_with_its_shop_links(client):
     html = client.get("/").get_data(as_text=True)
     desk = html.split("data-desk", 1)[1].split("</section>", 1)[0]
     assert "css/retro.css" in html
-    assert "/go/" in desk and "/looks/" in desk
+    assert "/go/" in desk and "/looks/" in desk and 'href="/swipe"' in desk
     assert "data-desk" not in client.get("/?occasion=Date").get_data(as_text=True)  # a filtered feed goes straight to the looks
 
 
 def test_classic_theme_brings_the_first_design_back(tmp_path):
     html = make_app(tmp_path, SITE_THEME="classic").test_client().get("/").get_data(as_text=True)
     assert "retro" not in html and "data-desk" not in html
+
+
+def test_shared_links_show_the_logo_not_a_random_photo(client):
+    for path in ("/", "/looks/1", "/login"):
+        html = client.get(path).get_data(as_text=True)
+        image = re.search(r'property="og:image" content="(http[^"]+)"', html).group(1)
+        assert "/static/img/share.png" in image
+    assert client.get("/static/img/share.png").status_code == 200
+
+
+def test_retro_home_takes_turns_with_matching_links_and_budget(client):
+    html = client.get("/").get_data(as_text=True)
+    for part in ("win-look", "win-list", "win-budget"):
+        assert len(re.findall(rf'class="win {part}" data-feature=', html)) == 8

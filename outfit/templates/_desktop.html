@@ -1,5 +1,4 @@
-{# Retro home page: one real look opened as windows on a desktop. #}
-{% set left = 1500 - featured.total %}
+{# Retro home page: real looks opened as windows on a desktop. retro.js shows them in turn; without it the first one stays. #}
 <section class="desk wrap" data-desk aria-label="Taenglook">
   <div class="desk-col">
     <div class="desk-brand">
@@ -17,24 +16,27 @@
         {% endfor %}
       </div>
     </div>
-    <div class="win win-notice" data-notice>
-      <div class="win-bar"><span>Notice</span><button class="win-x" type="button" data-notice-close aria-label="Close window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="win win-notice">
+      <div class="win-bar"><span>Swipe to choose</span></div>
       <div class="notice-body">
         <svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 4L50 47H2Z" fill="#FFE14A" stroke="#1A1A2E" stroke-width="2.500" stroke-linejoin="round"/><path d="M26 19v14" stroke="#1A1A2E" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="40.500" r="2.800" fill="#1A1A2E"/></svg>
         <p>We noticed you've been standing at the wardrobe for 20 minutes</p>
       </div>
-      <div class="notice-foot"><a class="btn btn-primary" href="{{ url_for('main.swipe_start') }}">Pick for me</a><button class="btn btn-secondary" type="button" data-notice-close>Let me stand here</button></div>
+      <div class="notice-foot"><a class="btn btn-primary btn-block" href="{{ url_for('main.swipe_start') }}">{{ icon('swipe') }}Start swiping</a></div>
     </div>
   </div>
   <div class="desk-col">
-    <div class="win win-look">
-      <div class="win-bar"><span>{{ featured.title }}</span></div>
-      <a class="win-well look-shot" href="{{ url_for('main.look', look_id=featured.id) }}">{% if featured.photos %}<img src="{{ featured.photos[0] }}" alt="Full-body photo of {{ featured.title }}" width="600" height="800">{% endif %}</a>
-      <div class="win-foot"><a class="btn btn-primary" href="{{ url_for('main.look', look_id=featured.id) }}">See this look</a><a class="btn btn-secondary" href="{{ url_for('main.feed') }}">Another one</a></div>
+    {% for featured in features %}
+    <div class="win win-look" data-feature="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+      <div class="win-bar"><span>{{ featured.title }}</span><button class="win-x" type="button" data-rotate hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="i-pause" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button></div>
+      <a class="win-well look-shot" href="{{ url_for('main.look', look_id=featured.id) }}">{% if featured.photos %}<img src="{{ featured.photos[0] }}" alt="Full-body photo of {{ featured.title }}" width="600" height="800" {% if not loop.first %}loading="lazy"{% endif %}>{% endif %}</a>
+      <div class="win-foot"><a class="btn btn-primary" href="{{ url_for('main.look', look_id=featured.id) }}">See this look</a><a class="btn btn-secondary" data-next href="{{ url_for('main.feed') }}">Another one</a></div>
     </div>
+    {% endfor %}
   </div>
   <div class="desk-col">
-    <div class="win win-list">
+    {% for featured in features %}
+    <div class="win win-list" data-feature="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
       <div class="win-bar"><span>Where to buy</span></div>
       <div class="win-well">
         {% for item in featured['items'] %}
@@ -46,7 +48,9 @@
         {% endfor %}
       </div>
     </div>
-    <div class="win win-budget">
+    {% endfor %}
+    {% for featured in features %}{% set left = 1500 - featured.total %}
+    <div class="win win-budget" data-feature="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
       <div class="win-bar"><span>Budget check</span></div>
       <div class="budget-body">
         <div class="budget-top"><span>Out of a ฿1,500 budget</span><strong>{{ featured.total | baht }}</strong></div>
@@ -54,5 +58,6 @@
         <div>{% if left >= 0 %}<span>{{ left | baht }} left for snacks</span>{% else %}<span>{{ (-left) | baht }} over budget</span>{% endif %}</div>
       </div>
     </div>
+    {% endfor %}
   </div>
 </section>

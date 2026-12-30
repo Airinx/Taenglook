@@ -43,9 +43,8 @@ TH = {
     # ---- retro desktop (home page)
     "Get dressed": "เริ่มแต่งตัว",
     "The getting-dressed program": "โปรแกรมช่วยแต่งตัว",
-    "Wardrobe": "ตู้เสื้อผ้า", "Where to buy": "พิกัดทุกชิ้น", "Notice": "แจ้งเตือน", "Budget check": "เช็กงบ",
+    "Wardrobe": "ตู้เสื้อผ้า", "Where to buy": "พิกัดทุกชิ้น", "Budget check": "เช็กงบ",
     "We noticed you've been standing at the wardrobe for 20 minutes": "ตรวจพบว่ายืนหน้าตู้มาแล้ว 20 นาที",
-    "Pick for me": "ช่วยเลือกที", "Let me stand here": "ขอยืนต่อ", "Close window": "ปิดหน้าต่าง",
     "Out of a ฿1,500 budget": "ใช้ไปจากงบ ฿1,500", "See this look": "ดูชุดนี้", "Another one": "สุ่มใหม่",
     # ---- feed / filters
     "All": "ทั้งหมด", "Every look shows its shop links and total price.": "ทุกลุคมีลิงก์ร้านและราคารวมให้ครบ",
@@ -387,6 +386,7 @@ PATTERNS = [(re.compile(p), f) for p, f in PATTERNS]
 
 # Strings the JavaScript shows. {name} is filled in by T() in app.js.
 JS = {
+    "Pause": "หยุดเปลี่ยนรูป", "Play": "เปลี่ยนรูปต่อ",
     "Copied ✓": "คัดลอกแล้ว ✓", "Link copied": "คัดลอกลิงก์แล้ว", "Share": "แชร์",
     "Full-body photo · {i}/{n}": "รูปเต็มตัว · {i}/{n}", "Compare {n} selected": "เทียบ {n} ลุคที่เลือก",
     "Compare side by side": "เทียบกันแบบเคียงข้าง", "You can compare up to 4 looks.": "เทียบได้สูงสุด 4 ลุค",

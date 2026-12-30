@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Taenglook{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/icon-512.png') }}" type="image/png" sizes="512x512">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-180.png') }}">
+  {# What LINE, Instagram, Facebook etc. show when someone sends a link. Change v= after replacing the picture. #}
+  {% if not preview_mode %}{% block share %}
+  <meta property="og:site_name" content="Taenglook">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Taenglook · ไอเดียแต่งตัวพร้อมพิกัด">
+  <meta property="og:description" content="ไม่รู้จะใส่อะไร เลือกชุดที่ชอบ แล้วดูราคา ไซซ์ และร้านของทุกชิ้นได้เลย">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/share.png', v=1, _external=True) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endblock %}{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Instrument+Serif&display=swap">
@@ -12,10 +27,10 @@
   {% if retro %}
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/retro.css') }}">
-  <script src="{{ url_for('static', filename='js/retro.js') }}" defer></script>
   {% endif %}
   <script type="application/json" id="i18n">{{ (js_i18n() if current_lang() == 'th' else '{}') | safe }}</script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% if retro %}<script src="{{ url_for('static', filename='js/retro.js') }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}{% if preview_mode %} preview{% endif %}{% if retro %} retro{% endif %}" data-logged-in="{{ '1' if current_user else '0' }}">

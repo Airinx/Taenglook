@@ -11,6 +11,7 @@ from .security import detect_platform, login_required
 bp = Blueprint("main", __name__)
 
 PAGE = 24
+FEATURED = 8  # looks that take turns on the retro home page
 REPORT_REASONS = [
     "Photo doesn't match the items",
     "A link is broken or looks unsafe",
@@ -81,10 +82,10 @@ def feed():
     more_args["page"] = [str(page + 1)]
     if f["sort"] == "random":
         more_args["seed"] = [str(f["seed"])]
-    # Retro theme: the plain home page opens on a "desktop" with one look and all its shop links.
-    featured = None
+    # Retro theme: the plain home page opens on a "desktop" that takes turns showing a few looks with their shop links.
+    featured = []
     if current_app.config["SITE_THEME"] != "classic" and looks and page == 1 and not active_chips(f) and "sort" not in request.args:
-        featured = get_look(looks[0]["id"])
+        featured = [get_look(l["id"]) for l in looks[:FEATURED]]
     return render_template(
         "feed.html", looks=looks, count=count, f=f, chips=active_chips(f), featured=featured,
         occasions=OCCASIONS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,
