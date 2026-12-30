@@ -67,12 +67,12 @@ body.retro {
 .budget-top strong { font-size: 28px; line-height: 36px; font-variant-numeric: tabular-nums; }
 .meter { height: 26px; padding: 2px; margin: 6px 0; }
 .meter span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 14px, #fff 14px 17px); }
-/* phone: windows overlap a little, one after another */
+/* phone: windows sit one after another, stepped left and right, never on top of each other */
 .win-cabinet { margin-top: 14px; }
 .win-notice { margin: 12px 24px 0 0; z-index: 3; }
 .win-look { margin: 14px 0 0 20px; z-index: 2; }
-.win-list { margin: -10px 20px 0 0; z-index: 3; }
-.win-budget { margin: -6px 0 0 32px; z-index: 4; }
+.win-list { margin: 14px 20px 0 0; z-index: 3; }
+.win-budget { margin: 14px 0 0 20px; z-index: 4; }
 @media (max-width: 1023px) { 
   .desk { display: flex; flex-direction: column; } .desk-col { display: contents; } .win-cabinet { order: 9; } }
 @media (min-width: 1024px) {
@@ -82,10 +82,10 @@ body.retro {
   .desk-wide { display: block; } .desk-phone { display: none; }
   .win-bar[data-drag] { cursor: move; touch-action: none; }
   .win-cabinet { margin: 26px 0 0; }
-  .win-notice { margin: 18px -8px 0 20px; }
+  .win-notice { margin: 20px 0 0; }
   .win-look { margin: 0; }
   .win-list { margin: 64px 0 0; }
-  .win-budget { margin: -14px 24px 0 -14px; }
+  .win-budget { margin: 20px 0 0; }
 }
 
 /* ---------- taskbar (header) ---------- */
