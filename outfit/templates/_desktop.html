@@ -1,14 +1,13 @@
-{# Retro home page: one real look opened as windows on a desktop. Works without JavaScript; retro.js adds dragging. #}
+{# Retro home page: one real look opened as windows on a desktop. #}
 {% set left = 1500 - featured.total %}
 <section class="desk wrap" data-desk aria-label="Taenglook">
   <div class="desk-col">
     <div class="desk-brand">
       <p class="desk-logo">Taenglook</p>
-      <p class="desk-sub desk-wide">The getting-dressed program. Drag the windows around.</p>
-      <p class="desk-sub desk-phone">The getting-dressed program</p>
+      <p class="desk-sub">The getting-dressed program</p>
     </div>
-    <div class="win win-cabinet" data-win>
-      <div class="win-bar" data-drag><span>Wardrobe</span></div>
+    <div class="win win-cabinet">
+      <div class="win-bar"><span>Wardrobe</span></div>
       <div class="win-well folders">
         {% for o in occasions %}
         <a class="folder" href="{{ url_for('main.feed', occasion=o) }}">
@@ -18,8 +17,8 @@
         {% endfor %}
       </div>
     </div>
-    <div class="win win-notice" data-win data-notice>
-      <div class="win-bar" data-drag><span>Notice</span><button class="win-x" type="button" data-notice-close aria-label="Close window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="win win-notice" data-notice>
+      <div class="win-bar"><span>Notice</span><button class="win-x" type="button" data-notice-close aria-label="Close window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="notice-body">
         <svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 4L50 47H2Z" fill="#FFE14A" stroke="#1A1A2E" stroke-width="2.500" stroke-linejoin="round"/><path d="M26 19v14" stroke="#1A1A2E" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="40.500" r="2.800" fill="#1A1A2E"/></svg>
         <p>We noticed you've been standing at the wardrobe for 20 minutes</p>
@@ -28,15 +27,15 @@
     </div>
   </div>
   <div class="desk-col">
-    <div class="win win-look" data-win>
-      <div class="win-bar" data-drag><span>{{ featured.title }}</span></div>
-      <a class="win-well look-shot" href="{{ url_for('main.look', look_id=featured.id) }}">{% if featured.photos %}<img src="{{ featured.photos[0] }}" alt="Full-body photo of {{ featured.title }}" width="600" height="800" draggable="false">{% endif %}</a>
+    <div class="win win-look">
+      <div class="win-bar"><span>{{ featured.title }}</span></div>
+      <a class="win-well look-shot" href="{{ url_for('main.look', look_id=featured.id) }}">{% if featured.photos %}<img src="{{ featured.photos[0] }}" alt="Full-body photo of {{ featured.title }}" width="600" height="800">{% endif %}</a>
       <div class="win-foot"><a class="btn btn-primary" href="{{ url_for('main.look', look_id=featured.id) }}">See this look</a><a class="btn btn-secondary" href="{{ url_for('main.feed') }}">Another one</a></div>
     </div>
   </div>
   <div class="desk-col">
-    <div class="win win-list" data-win>
-      <div class="win-bar" data-drag><span>Where to buy</span></div>
+    <div class="win win-list">
+      <div class="win-bar"><span>Where to buy</span></div>
       <div class="win-well">
         {% for item in featured['items'] %}
         <div class="buy">
@@ -47,8 +46,8 @@
         {% endfor %}
       </div>
     </div>
-    <div class="win win-budget" data-win>
-      <div class="win-bar" data-drag><span>Budget check</span></div>
+    <div class="win win-budget">
+      <div class="win-bar"><span>Budget check</span></div>
       <div class="budget-body">
         <div class="budget-top"><span>Out of a ฿1,500 budget</span><strong>{{ featured.total | baht }}</strong></div>
         <div class="meter win-well" aria-hidden="true"><span style="width:{{ [100, (featured.total / 15) | round | int] | min }}%"></span></div>

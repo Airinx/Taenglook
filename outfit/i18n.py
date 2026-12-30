@@ -41,7 +41,7 @@ TH = {
     "Email": "อีเมล", "Password": "รหัสผ่าน", "or": "หรือ", "Continue with Google": "ดำเนินการต่อด้วย Google",
     "New here?": "เพิ่งมาครั้งแรก?", "Not now, keep browsing": "ไว้ก่อน ดูลุคต่อ",
     # ---- retro desktop (home page)
-    "Get dressed": "เริ่มแต่งตัว", "The getting-dressed program. Drag the windows around.": "โปรแกรมช่วยแต่งตัว ลากหน้าต่างเล่นได้",
+    "Get dressed": "เริ่มแต่งตัว",
     "The getting-dressed program": "โปรแกรมช่วยแต่งตัว",
     "Wardrobe": "ตู้เสื้อผ้า", "Where to buy": "พิกัดทุกชิ้น", "Notice": "แจ้งเตือน", "Budget check": "เช็กงบ",
     "We noticed you've been standing at the wardrobe for 20 minutes": "ตรวจพบว่ายืนหน้าตู้มาแล้ว 20 นาที",
