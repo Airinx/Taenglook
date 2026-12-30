@@ -4,7 +4,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
                    session, url_for)
 
 from .db import execute, query
-from .looks import (BUDGETS, OCCASIONS, SHOPS, SHORT, SIZES, SORTS, STYLES, find_looks, get_look,
+from .looks import (BUDGETS, GENDERS, OCCASIONS, SHOPS, SHORT, SIZES, SORTS, STYLES, find_looks, get_look,
                     looks_by_ids, parse_search)
 from .security import detect_platform, login_required
 
@@ -29,6 +29,7 @@ def read_filters(args):
     words, max_budget = parse_search(args.get("q", ""))
     return {
         "occasion": args.get("occasion") if args.get("occasion") in OCCASIONS else None,
+        "gender": args.get("gender") if args.get("gender") in ("women", "men") else None,
         "styles": [s for s in args.getlist("style") if s in STYLES],
         "budget": args.get("budget") if args.get("budget") in BUDGETS else None,
         "size": args.get("size") if args.get("size") in SIZES else None,
@@ -57,6 +58,8 @@ def active_chips(f):
     chips = []
     if f["occasion"]:
         chips.append((f["occasion"], without("occasion")))
+    if f["gender"]:
+        chips.append((GENDERS[f["gender"]], without("gender")))
     for s in f["styles"]:
         chips.append((s, without("style", s)))
     if f["budget"]:
@@ -88,7 +91,7 @@ def feed():
         featured = [get_look(l["id"]) for l in looks[:FEATURED]]
     return render_template(
         "feed.html", looks=looks, count=count, f=f, chips=active_chips(f), featured=featured,
-        occasions=OCCASIONS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,
+        occasions=OCCASIONS, genders=GENDERS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,
         short=SHORT, more_url=url_for("main.feed", **more_args) if count > len(looks) else None,
     )
 
@@ -102,7 +105,7 @@ def look(look_id):
     if (item["status"] != "live" or item["approval"] != "approved") and not (is_owner or g.role == "admin"):
         abort(404)
     more = [l for l in find_looks({"occasion": item["occasion"]}, limit=5)[0] if l["id"] != look_id][:4]
-    return render_template("look.html", look=item, more=more, reasons=REPORT_REASONS, is_owner=is_owner)
+    return render_template("look.html", genders=GENDERS, look=item, more=more, reasons=REPORT_REASONS, is_owner=is_owner)
 
 
 @bp.route("/go/<int:item_id>")
@@ -216,7 +219,7 @@ SWIPE_BUDGETS = {"any": ("Any", None), "500": ("≤ ฿500", 500), "1000": ("≤
 def swipe_start():
     counts = {r["occasion"]: r["n"] for r in query(
         "SELECT occasion, COUNT(*) AS n FROM looks WHERE status = 'live' AND approval = 'approved' GROUP BY occasion")}
-    return render_template("swipe_start.html", occasions=OCCASIONS, counts=counts, short=SHORT,
+    return render_template("swipe_start.html", occasions=OCCASIONS, counts=counts, short=SHORT, genders=GENDERS,
                            budgets=SWIPE_BUDGETS)
 
 
@@ -227,7 +230,7 @@ def swipe_deck():  # guests can swipe too; saving needs an account
         return redirect(url_for("main.swipe_start"))
     budget_key = request.args.get("budget", "any")
     budget = SWIPE_BUDGETS.get(budget_key, SWIPE_BUDGETS["any"])
-    looks, _ = find_looks({"occasion": occasion, "max_budget": budget[1], "sort": "saved"}, limit=40)
+    looks, _ = find_looks({"occasion": occasion, "gender": request.args.get("gender"), "max_budget": budget[1], "sort": "saved"}, limit=40)
 
     state = session.get("swipe")
     if not state or state.get("occasion") != occasion:

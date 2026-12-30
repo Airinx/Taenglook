@@ -7,6 +7,7 @@ from .db import query
 
 OCCASIONS = ["Formal / wedding", "Concert / themed", "Cafe / hangout", "Date", "Interview", "Work", "Party"]
 STYLES = ["Minimal", "Street", "Korean", "Y2K", "Vintage", "Smart casual"]
+GENDERS = {"women": "Women", "men": "Men", "unisex": "Anyone"}  # what a poster picks
 SIZES = ["XS", "S", "M", "L", "XL", "Free size"]
 SHOPS = ["Shopee", "TikTok Shop", "Lazada", "IG shop"]
 BUDGETS = {
@@ -92,6 +93,9 @@ def find_looks(filters, limit=48, offset=0, status="live"):
     if filters.get("occasion"):
         where.append("l.occasion = ?")
         params.append(filters["occasion"])
+    if filters.get("gender") in ("women", "men"):
+        where.append("l.gender IN (?, 'unisex')")  # looks for anyone show up in both
+        params.append(filters["gender"])
     if filters.get("styles"):
         where.append("l.style IN (%s)" % ",".join("?" * len(filters["styles"])))
         params.extend(filters["styles"])

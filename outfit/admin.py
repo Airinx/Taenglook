@@ -4,7 +4,7 @@ from datetime import timedelta
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from .db import audit, execute, query, notify
-from .looks import BASE_SQL, decorate
+from .looks import GENDERS, BASE_SQL, decorate
 from .affiliate import (SHOPEE_AFFILIATE_HOSTS, convert_lazada_items, host_matches, lazada_ready,
                         sub_ids)
 from .security import role_required
@@ -177,7 +177,20 @@ def posts():
         status = "live"
     looks = decorate(query(BASE_SQL + " WHERE l.status = ? GROUP BY l.id, u.id ORDER BY l.created_at DESC LIMIT 200", (status,)))
     counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM looks GROUP BY status")}
-    return render_template("admin/posts.html", looks=looks, status=status, counts=counts)
+    return render_template("admin/posts.html", looks=looks, status=status, counts=counts, genders=GENDERS)
+
+
+@bp.route("/looks/<int:look_id>/gender", methods=["POST"])
+@admin_only
+def set_gender(look_id):
+    gender = request.form.get("gender")
+    look = query("SELECT title FROM looks WHERE id = ?", (look_id,), one=True)
+    if look is None or gender not in GENDERS:
+        abort(400)
+    execute("UPDATE looks SET gender = ? WHERE id = ?", (gender, look_id))
+    audit(g.user["id"], f"look.gender.{gender}", f"look:{look_id}")
+    flash("Look updated.", "success")
+    return redirect(request.referrer or url_for("admin.posts"))
 
 
 @bp.route("/items/<int:item_id>/link", methods=["POST"])

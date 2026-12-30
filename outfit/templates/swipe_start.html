@@ -19,6 +19,13 @@
       </div>
     </fieldset>
     <fieldset style="border:0;padding:0;margin:24px 0 0">
+      <legend class="label" style="margin-bottom:10px">Looks for</legend>
+      <div class="chips">
+        <label class="chip-input"><input type="radio" name="gender" value="" checked><span class="chip outline">All</span></label>
+        {% for key in ('women', 'men') %}<label class="chip-input"><input type="radio" name="gender" value="{{ key }}"><span class="chip outline">{{ genders[key] }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset style="border:0;padding:0;margin:24px 0 0">
       <legend class="label" style="margin-bottom:10px">Budget (optional)</legend>
       <div class="chips">
         {% for key, b in budgets.items() %}

@@ -51,6 +51,11 @@
           {% if errors.occasion %}<span class="error-text">{{ errors.occasion }}</span>{% endif %}
         </fieldset>
         <fieldset class="field" style="border:0;padding:0">
+          <legend class="label-text strong" style="margin-bottom:8px">Looks for</legend>
+          <div class="chips">{% for key, label in genders.items() %}<label class="chip-input"><input type="radio" name="gender" value="{{ key }}" {% if form.gender == key %}checked{% endif %} required><span class="chip">{{ label }}</span></label>{% endfor %}</div>
+          {% if errors.gender %}<span class="error-text">{{ errors.gender }}</span>{% endif %}
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0">
           <legend class="label-text strong" style="margin-bottom:8px">Style</legend>
           <div class="chips">{% for s in styles %}<label class="chip-input"><input type="radio" name="style" value="{{ s }}" {% if form.style == s %}checked{% endif %} required><span class="chip">{{ s }}</span></label>{% endfor %}</div>
           {% if errors.style %}<span class="error-text">{{ errors.style }}</span>{% endif %}

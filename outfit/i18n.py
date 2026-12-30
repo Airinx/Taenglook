@@ -171,6 +171,7 @@ TH = {
     "e.g. Pearl hair clip set": "เช่น กิ๊บมุก", "Keep": "เก็บ",
     "Some details need fixing before this look can go live. They're marked below.": "ยังมีบางช่องต้องแก้ก่อนโพสต์ได้ ดูที่ช่องที่ขึ้นสีแดง",
     "Add at least one full-body photo.": "เพิ่มรูปเต็มตัวอย่างน้อย 1 รูป", "Give the look a short name.": "ตั้งชื่อลุคสั้นๆ",
+    "Looks for": "ลุคสำหรับ", "Women": "ผู้หญิง", "Men": "ผู้ชาย", "Anyone": "ใส่ได้ทุกเพศ", "Pick who this look is for.": "เลือกว่าลุคนี้สำหรับใคร",
     "Pick an occasion.": "เลือกโอกาส", "Pick a style.": "เลือกสไตล์", "Pick the sizes this look comes in.": "เลือกไซส์ที่ลุคนี้มี",
     "Add at least one piece with its shop link.": "เพิ่มอย่างน้อย 1 ชิ้นพร้อมลิงก์ร้าน", "Name this piece.": "ใส่ชื่อชิ้นนี้",
     "This link doesn't open a shop item (Shopee, TikTok Shop, Lazada or IG).": "ลิงก์นี้ไม่ใช่สินค้าจาก Shopee, TikTok Shop, Lazada หรือ IG",

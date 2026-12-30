@@ -168,7 +168,8 @@ MIGRATIONS = {
     "items": (("affiliate_url", "TEXT"), ("affiliate_source", "TEXT NOT NULL DEFAULT ''"),
               ("affiliate_error", "TEXT NOT NULL DEFAULT ''"), ("price_checked_at", "TEXT"), ("reject_reason", "TEXT NOT NULL DEFAULT ''")),
     "users": (("policy_version", "INTEGER NOT NULL DEFAULT 0"), ("policy_accepted_at", "TEXT")),
-    "looks": (("approval", "TEXT NOT NULL DEFAULT 'approved'"), ("approval_reason", "TEXT NOT NULL DEFAULT ''")),
+    "looks": (("approval", "TEXT NOT NULL DEFAULT 'approved'"), ("approval_reason", "TEXT NOT NULL DEFAULT ''"),
+              ("gender", "TEXT NOT NULL DEFAULT 'unisex'")),
 }
 
 
@@ -182,7 +183,13 @@ def init_db(app):
             have = conn.columns(table)
             for name, ddl in cols:
                 if name not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+                    # Two web workers can start at once; the second must not fail on a column the first just added.
+                    guard = "IF NOT EXISTS " if is_postgres(app.config.get("DATABASE_URL")) else ""
+                    try:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {guard}{name} {ddl}")
+                    except sqlite3.OperationalError:
+                        if name not in conn.columns(table):
+                            raise
         conn.commit()
     finally:
         conn.close()

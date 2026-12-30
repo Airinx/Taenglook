@@ -99,6 +99,8 @@ LOOKS = [
      [("Black slim suit jacket", "Shopee", 790, "M–L", ""), ("Black suit pants", "Shopee", 450, "M–L", ""), ("White dress shirt", "Shopee", 250, "M–L", ""), ("Black derby shoes", "Shopee", 590, "EU 42", "")]),
 ]
 
+GENDER = {t: "unisex" for t in ("Denim on denim festival", "Office smart casual", "All-white fan meeting", "Oversized tee + shorts")}
+
 PLATFORM_URLS = {
     "Shopee": "https://shopee.co.th/product/{a}/{b}",
     "TikTok Shop": "https://shop.tiktok.com/view/product/{a}{b}",
@@ -165,8 +167,8 @@ def run_seed(db_path, reset=False, upload_dir=None, database_url=""):
     for n, (title, occasion, style, sizes, poster, palette, pieces) in enumerate(LOOKS):
         created = now - timedelta(days=rnd.randint(1, 40), hours=rnd.randint(0, 23))
         cur = conn.execute(
-            "INSERT INTO looks (user_id, title, occasion, style, sizes, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'live', ?, ?)",
-            (ids[poster], title, occasion, style, sizes, ts(created), ts(created)),
+            "INSERT INTO looks (user_id, title, occasion, gender, style, sizes, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'live', ?, ?)",
+            (ids[poster], title, occasion, GENDER.get(title) or ("men" if poster == "tonkla.fit" else "women"), style, sizes, ts(created), ts(created)),
         )
         look_id = cur.lastrowid
         look_ids.append(look_id)

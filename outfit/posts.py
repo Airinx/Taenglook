@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .db import execute, get_db, query
-from .looks import OCCASIONS, SIZES, STYLES, get_look
+from .looks import GENDERS, OCCASIONS, SIZES, STYLES, get_look
 from .affiliate import convert_look, is_short_link
 from .security import detect_platform, login_required, safe_next
 from .server_session import ts, utcnow
@@ -63,6 +63,7 @@ def read_form():
     return {
         "title": f.get("title", "").strip()[:60],
         "occasion": f.get("occasion", ""),
+        "gender": f.get("gender", ""),
         "style": f.get("style", ""),
         "sizes": [],  # filled from the pieces' sizes in sizes_from_pieces()
         "pieces": pieces,
@@ -77,6 +78,8 @@ def validate(form, posting, photo_count):
         errors["title"] = "Give the look a short name."
     if form["occasion"] not in OCCASIONS:
         errors["occasion"] = "Pick an occasion."
+    if form["gender"] not in GENDERS:
+        errors["gender"] = "Pick who this look is for."
     if form["style"] not in STYLES:
         errors["style"] = "Pick a style."
     if not form["pieces"]:
@@ -111,15 +114,15 @@ def store(form, look_id, status, new_photos):
     sizes = ",".join(sizes_from_pieces(form["pieces"]))
     if look_id is None:
         cur = db.execute(
-            "INSERT INTO looks (user_id, title, occasion, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?)",
-            (g.user["id"], form["title"], form["occasion"], form["style"], sizes, status),
+            "INSERT INTO looks (user_id, title, occasion, gender, style, sizes, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (g.user["id"], form["title"], form["occasion"], form["gender"], form["style"], sizes, status),
         )
         look_id = cur.lastrowid
         old_items = {}
     else:
         db.execute(
-            "UPDATE looks SET title = ?, occasion = ?, style = ?, sizes = ?, status = ?, updated_at = datetime('now') WHERE id = ?",
-            (form["title"], form["occasion"], form["style"], sizes, status, look_id),
+            "UPDATE looks SET title = ?, occasion = ?, gender = ?, style = ?, sizes = ?, status = ?, updated_at = datetime('now') WHERE id = ?",
+            (form["title"], form["occasion"], form["gender"], form["style"], sizes, status, look_id),
         )
         old_items = {str(r["id"]): dict(r) for r in db.execute("SELECT * FROM items WHERE look_id = ?", (look_id,))}
 
@@ -265,7 +268,7 @@ def flash_posted(approval, edited=False):
 
 
 def blank_form():
-    return {"title": "", "occasion": "", "style": "", "sizes": [], "confirm": False,
+    return {"title": "", "occasion": "", "gender": "", "style": "", "sizes": [], "confirm": False,
             "pieces": [{"id": "", "name": "", "url": "", "price": "", "size": "", "fit_note": ""}],
             "keep_photos": [], "pending_photos": []}
 
@@ -342,9 +345,9 @@ def new():
             flash_posted(form.get("_approval"))
             return redirect(url_for("main.look", look_id=look_id))
         return render_template("post_form.html", form=form, errors=errors, look=None,
-                               occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
+                               occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES), 400
     return render_template("post_form.html", form=blank_form(), errors={}, look=None,
-                           occasions=OCCASIONS, styles=STYLES, sizes=SIZES)
+                           occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES)
 
 
 def own_look(look_id):
@@ -370,14 +373,14 @@ def edit(look_id):
             return redirect(url_for("main.look", look_id=look_id) if request.form.get("action") != "draft"
                             else url_for("account.my_posts"))
         return render_template("post_form.html", form=form, errors=errors, look=look,
-                               occasions=OCCASIONS, styles=STYLES, sizes=SIZES), 400
+                               occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES), 400
     form = {
-        "title": look["title"], "occasion": look["occasion"], "style": look["style"],
+        "title": look["title"], "occasion": look["occasion"], "gender": look["gender"], "style": look["style"],
         "sizes": [s for s in look["sizes"].split(",") if s], "confirm": True,
         "pieces": [{**i, "id": str(i["id"])} for i in look["items"]], "keep_photos": look["photos"],
     }
     return render_template("post_form.html", form=form, errors={}, look=look,
-                           occasions=OCCASIONS, styles=STYLES, sizes=SIZES)
+                           occasions=OCCASIONS, genders=GENDERS, styles=STYLES, sizes=SIZES)
 
 
 @bp.route("/looks/<int:look_id>/delete", methods=["POST"])

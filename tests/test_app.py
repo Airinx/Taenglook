@@ -196,7 +196,7 @@ def test_member_can_post_a_look(app, client):
     Image.new("RGB", (300, 400), "#ccbbaa").save(buf, "PNG")
     buf.seek(0)
     r = client.post("/post", content_type="multipart/form-data", data={
-        "csrf_token": token, "title": "Test look", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "Test look", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": "", "item_name": "Shirt", "item_url": "https://shopee.co.th/product/1/2", "item_price": "250",
         "item_size": "M", "item_fit": "", "confirm": "1", "action": "post", "photos": (buf, "me.png"),
     })
@@ -296,7 +296,7 @@ def test_short_link_that_cannot_be_opened_is_refused(app, client, monkeypatch):
     login(client)
     token = csrf(client, "/post")
     r = client.post("/post", data={
-        "csrf_token": token, "title": "Short", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "Short", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": "", "item_name": "Shirt", "item_url": "https://s.shopee.co.th/abc123", "item_price": "250",
         "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
     assert r.status_code == 400 and "couldn" in r.get_data(as_text=True)
@@ -312,7 +312,7 @@ def test_phone_share_links_are_opened_into_plain_product_links(app, client, monk
     login(client)
     token = csrf(client, "/post")
     r = client.post("/post", data={
-        "csrf_token": token, "title": "From my phone", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "From my phone", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": ["", ""], "item_name": ["Top", "Bag"], "item_url": ["th.shp.ee/JDaJvTZk", "https://vt.tiktok.com/ZSabc/"],
         "item_price": ["200", "300"], "item_size": ["M", ""], "item_fit": ["", ""], "confirm": "1", "action": "draft"})
     assert r.status_code == 302
@@ -373,7 +373,7 @@ def test_lazada_link_converted_automatically_when_posting(app, monkeypatch):
     login(client)
     token = csrf(client, "/post")
     client.post("/post", data={
-        "csrf_token": token, "title": "Lazada look", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "Lazada look", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": "", "item_name": "Dress", "item_url": "https://www.lazada.co.th/products/i123-s456.html",
         "item_price": "390", "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
     row = db(app).execute("SELECT affiliate_url, affiliate_source FROM items WHERE name = 'Dress'").fetchone()
@@ -393,7 +393,7 @@ def test_lazada_failure_does_not_block_posting(app, monkeypatch):
     login(client)
     token = csrf(client, "/post")
     r = client.post("/post", data={
-        "csrf_token": token, "title": "Down", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "Down", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": "", "item_name": "Skirt", "item_url": "https://www.lazada.co.th/products/i9-s9.html",
         "item_price": "200", "item_size": "M", "item_fit": "", "confirm": "1", "action": "draft"})
     assert r.status_code == 302
@@ -418,7 +418,7 @@ def tiny_jpeg():
 
 
 def post_data(token, **extra):
-    data = {"csrf_token": token, "title": "One photo look", "occasion": "Date", "style": "Minimal", "sizes": "M",
+    data = {"csrf_token": token, "title": "One photo look", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
             "item_id": "", "item_name": "Shirt", "item_url": "https://shopee.co.th/product/1/2", "item_price": "250",
             "item_size": "M", "item_fit": "", "confirm": "1", "action": "post"}
     data.update(extra)
@@ -524,7 +524,7 @@ def test_mixed_post_converts_lazada_now_and_queues_shopee_for_admin(app, monkeyp
     login(client)
     token = csrf(client, "/post")
     r = client.post("/post", data={
-        "csrf_token": token, "title": "Mixed shops", "occasion": "Date", "style": "Minimal", "sizes": "M",
+        "csrf_token": token, "title": "Mixed shops", "occasion": "Date", "gender": "women", "style": "Minimal", "sizes": "M",
         "item_id": ["", ""], "item_name": ["Lazada skirt", "Shopee top"],
         "item_url": ["https://www.lazada.co.th/products/i11-s22.html", "https://shopee.co.th/product/33/44"],
         "item_price": ["300", "200"], "item_size": ["M", "M"], "item_fit": ["", ""],
@@ -730,10 +730,10 @@ def test_admin_reject_needs_a_reason_and_tells_the_poster(app):
     assert "Opens a different shirt" in look
     conn = db(app)
     rows = conn.execute("SELECT id, name, url, price, size, fit_note FROM items WHERE look_id = ? ORDER BY position, id", (look_id,)).fetchall()
-    lk = conn.execute("SELECT title, occasion, style FROM looks WHERE id = ?", (look_id,)).fetchone()
+    lk = conn.execute("SELECT title, occasion, gender, style FROM looks WHERE id = ?", (look_id,)).fetchone()
     photos = [r[0] for r in conn.execute("SELECT path FROM look_photos WHERE look_id = ?", (look_id,)).fetchall()]
     token = csrf(poster, f"/looks/{look_id}/edit")
-    data = {"csrf_token": token, "title": lk["title"], "occasion": lk["occasion"], "style": lk["style"], "confirm": "1",
+    data = {"csrf_token": token, "title": lk["title"], "occasion": lk["occasion"], "gender": lk["gender"], "style": lk["style"], "confirm": "1",
             "action": "post", "keep_photo": photos, "item_id": [str(r["id"]) for r in rows], "item_name": [r["name"] for r in rows],
             "item_url": ["https://shopee.co.th/product/999/888" if r["id"] == item["id"] else r["url"] for r in rows],
             "item_price": [str(r["price"]) for r in rows], "item_size": [r["size"] for r in rows], "item_fit": [r["fit_note"] for r in rows]}
@@ -829,3 +829,43 @@ def test_retro_home_takes_turns_with_matching_links_and_budget(client):
     html = client.get("/").get_data(as_text=True)
     for part in ("win-look", "win-list", "win-budget"):
         assert len(re.findall(rf'class="win {part}" data-feature=', html)) == 8
+
+
+# ------------------------------------------------------------ looks for women / men
+def feed_ids(client, path):
+    page = client.get(path).get_data(as_text=True).split('id="feed-title"', 1)[1]
+    return {int(i) for i in re.findall(r'data-look="(\d+)"', page)}
+
+
+def test_gender_filter_includes_looks_for_anyone(app, client):
+    ids = {g: {r["id"] for r in db(app).execute("SELECT id FROM looks WHERE gender = ?", (g,))} for g in ("women", "men", "unisex")}
+    assert all(ids.values())
+    assert feed_ids(client, "/?gender=men&page=5") == ids["men"] | ids["unisex"]
+    assert feed_ids(client, "/?gender=women&page=5") == ids["women"] | ids["unisex"]
+    assert client.get("/?gender=nonsense").status_code == 200
+    assert client.get("/swipe/deck?occasion=Date&gender=men").status_code == 200
+
+
+def test_posting_needs_gender_and_admin_can_change_it(app, client):
+    login(client)
+    r = client.post("/post", data={**post_data(csrf(client, "/post")), "gender": "", "photos": (tiny_jpeg(), "a.jpg")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400 and "Pick who this look is for." in r.get_data(as_text=True)
+    assert client.post("/admin/looks/1/gender", data={"csrf_token": csrf(client, "/"), "gender": "men"}).status_code == 403
+    admin = app.test_client()
+    login(admin, "admin@outfitideas.test", "Admin1234")
+    admin.post("/admin/looks/1/gender", data={"csrf_token": csrf(admin, "/"), "gender": "men"})
+    assert db(app).execute("SELECT gender FROM looks WHERE id = 1").fetchone()["gender"] == "men"
+
+
+def test_old_database_gets_the_gender_column_and_keeps_its_looks(app):
+    conn = db(app)
+    n = conn.execute("SELECT COUNT(*) AS n FROM looks").fetchone()["n"]
+    conn.execute("ALTER TABLE looks DROP COLUMN gender")
+    conn.commit()
+    conn.close()
+    from outfit.db import init_db
+    init_db(app)
+    init_db(app)  # running it twice is fine
+    rows = db(app).execute("SELECT gender FROM looks").fetchall()
+    assert len(rows) == n and {r["gender"] for r in rows} == {"unisex"}

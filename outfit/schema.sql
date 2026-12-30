@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS looks (
     title       TEXT NOT NULL,
     occasion    TEXT NOT NULL,
     style       TEXT NOT NULL,
+    gender      TEXT NOT NULL DEFAULT 'unisex',  -- 'women', 'men' or 'unisex' (anyone)
     sizes       TEXT NOT NULL DEFAULT '',     -- comma list, e.g. "S,M"
     status      TEXT NOT NULL DEFAULT 'live' CHECK (status IN ('draft', 'live', 'hidden', 'removed')),
     approval    TEXT NOT NULL DEFAULT 'approved',  -- 'pending' until an admin approves links we can't convert automatically

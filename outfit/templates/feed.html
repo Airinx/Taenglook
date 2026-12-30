@@ -22,6 +22,7 @@
   <div class="feed-summary">
     <span>
       {% set bits = [] %}
+      {% if f.gender %}{% set _ = bits.append(genders[f.gender]) %}{% endif %}
       {% if f.budget %}{% set _ = bits.append('Budget ' ~ budgets[f.budget][0]) %}{% endif %}
       {% if f.size %}{% set _ = bits.append('Size ' ~ f.size) %}{% endif %}
       {% if f.styles %}{% set _ = bits.append(f.styles | join(', ')) %}{% endif %}
@@ -43,6 +44,14 @@
           <h5>Filter looks</h5>
           <a class="caption" href="{{ url_for('main.feed') }}" style="color:var(--ink);font-weight:600">Clear all</a>
         </div>
+        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
+          <legend class="label">Looks for</legend>
+          <div class="chips">
+            {% for key in ('women', 'men') %}
+              <label class="chip-input"><input type="radio" name="gender" value="{{ key }}" {% if f.gender == key %}checked{% endif %}><span class="chip">{{ genders[key] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
         <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
           <legend class="label">Occasion</legend>
           <div class="chips">
