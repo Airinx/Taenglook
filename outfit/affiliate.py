@@ -148,7 +148,20 @@ def _as_list(value):
 
 
 def lazada_get_link(url, look_id, username):
-    """Return (affiliate_link, error). Never raises."""
+    """Return (affiliate_link, error). Never raises.
+
+    Asks by product id when the link has one: Lazada answers "Invalid product" for some
+    product-page links (e.g. /products/pdp-i123.html, which a mobile short link opens to)."""
+    pid = lazada_product_id(url)
+    if pid:
+        link, error = _lazada_get_link("productId", pid, look_id, username)
+        if link:
+            return link, None
+    link, url_error = _lazada_get_link("url", url.strip(), look_id, username)
+    return (link, None) if link else (None, url_error if not pid else (error or url_error))
+
+
+def _lazada_get_link(input_type, value, look_id, username):
     cfg = current_app.config
     api = "/marketing/getlink"
     sub1, sub2 = sub_ids(look_id, username)
@@ -157,8 +170,8 @@ def lazada_get_link(url, look_id, username):
         "timestamp": str(int(time.time() * 1000)),
         "sign_method": "sha256",
         "userToken": cfg["LAZADA_USER_TOKEN"],
-        "inputType": "url",
-        "inputValue": url.strip(),
+        "inputType": input_type,
+        "inputValue": value,
         "subId1": sub1,
         "subId2": sub2,
     }

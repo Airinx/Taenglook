@@ -933,3 +933,28 @@ def test_a_look_can_mix_two_styles_but_not_three(app, client):
     assert "Two styles" in client.get("/?style=Sweet").get_data(as_text=True)
     assert "Two styles" in client.get("/?style=Korean").get_data(as_text=True)
     assert "Two styles" not in client.get("/?style=Street").get_data(as_text=True)
+
+
+def test_lazada_link_is_asked_by_product_id(app, monkeypatch):
+    """A short link opens to /products/pdp-i123.html, which Lazada rejects as a url ("Invalid product")."""
+    app.config.update(LAZADA_APP_KEY="k", LAZADA_APP_SECRET="s", LAZADA_USER_TOKEN="t")
+    asked = []
+
+    class FakeResp:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            if self.data["inputType"] == "productId":
+                return {"code": "0", "result": {"data": {"productBatchGetLinkInfoList": [
+                    {"productId": self.data["inputValue"], "regularPromotionLink": "https://s.lazada.co.th/s.ours?sub_id1=look36"}]}}}
+            return {"code": "0", "result": {"data": {"urlBatchGetLinkInfoList": [],
+                                                     "errorInfoList": [{"errorMsg": "Invalid product"}]}}}
+
+    from outfit import affiliate
+    monkeypatch.setattr(affiliate.requests, "post",
+                        lambda url, data, timeout: asked.append(data["inputType"]) or FakeResp(data))
+    with app.test_request_context():
+        link, err = affiliate.lazada_get_link("https://www.lazada.co.th/products/pdp-i5956700789.html", 36, "t")
+    assert link == "https://s.lazada.co.th/s.ours?sub_id1=look36" and err is None
+    assert asked == ["productId"]
