@@ -869,3 +869,8 @@ def test_old_database_gets_the_gender_column_and_keeps_its_looks(app):
     init_db(app)  # running it twice is fine
     rows = db(app).execute("SELECT gender FROM looks").fetchall()
     assert len(rows) == n and {r["gender"] for r in rows} == {"unisex"}
+
+
+def test_no_size_filter_and_old_size_links_still_work(client):
+    assert 'name="size"' not in client.get("/").get_data(as_text=True)
+    assert feed_ids(client, "/?size=M&page=5") == feed_ids(client, "/?page=5")

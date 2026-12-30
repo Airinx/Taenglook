@@ -99,9 +99,6 @@ def find_looks(filters, limit=48, offset=0, status="live"):
     if filters.get("styles"):
         where.append("l.style IN (%s)" % ",".join("?" * len(filters["styles"])))
         params.extend(filters["styles"])
-    if filters.get("size"):
-        where.append("(',' || l.sizes || ',' LIKE ? OR l.sizes LIKE '%Free size%')")
-        params.append(f"%,{filters['size']},%")
     if filters.get("shops"):
         marks = ",".join("?" * len(filters["shops"]))
         where.append(f"EXISTS (SELECT 1 FROM items x WHERE x.look_id = l.id AND x.platform IN ({marks}))")

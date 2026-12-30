@@ -24,7 +24,6 @@
       {% set bits = [] %}
       {% if f.gender %}{% set _ = bits.append(genders[f.gender]) %}{% endif %}
       {% if f.budget %}{% set _ = bits.append('Budget ' ~ budgets[f.budget][0]) %}{% endif %}
-      {% if f.size %}{% set _ = bits.append('Size ' ~ f.size) %}{% endif %}
       {% if f.styles %}{% set _ = bits.append(f.styles | join(', ')) %}{% endif %}
       {% if f.shops %}{% set _ = bits.append(f.shops | join(', ')) %}{% endif %}
       {% if bits %}{{ bits | join(' · ') }} <a href="{{ url_for('main.feed', occasion=f.occasion) if f.occasion else url_for('main.feed') }}">Clear</a>{% else %}Every look shows its shop links and total price.{% endif %}
@@ -73,14 +72,6 @@
           <div class="chips">
             {% for key, b in budgets.items() %}
               <label class="chip-input"><input type="radio" name="budget" value="{{ key }}" {% if f.budget == key %}checked{% endif %}><span class="chip outline">{{ b[0] }}</span></label>
-            {% endfor %}
-          </div>
-        </fieldset>
-        <fieldset class="filter-group" style="border:0;margin:0;padding-left:0;padding-right:0">
-          <legend class="label">My size</legend>
-          <div class="chips">
-            {% for s in sizes %}
-              <label class="chip-input"><input type="radio" name="size" value="{{ s }}" {% if f.size == s %}checked{% endif %}><span class="chip outline">{{ s }}</span></label>
             {% endfor %}
           </div>
         </fieldset>

@@ -161,7 +161,7 @@ def store(form, look_id, status, new_photos):
 
 
 def sizes_from_pieces(pieces):
-    """The look's sizes (for the "My size" filter) come from what posters type in each piece's Size box."""
+    """The look's sizes (shown on its card) come from what posters type in each piece's Size box."""
     found = set()
     for p in pieces:
         text = (p.get("size") or "").upper().replace("FREESIZE", "FREE SIZE")

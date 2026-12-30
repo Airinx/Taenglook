@@ -4,7 +4,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
                    session, url_for)
 
 from .db import execute, query
-from .looks import (BUDGETS, GENDERS, OCCASIONS, SHOPS, SHORT, SIZES, SORTS, STYLES, find_looks, get_look,
+from .looks import (BUDGETS, GENDERS, OCCASIONS, SHOPS, SHORT, SORTS, STYLES, find_looks, get_look,
                     looks_by_ids, parse_search)
 from .security import detect_platform, login_required
 
@@ -32,7 +32,6 @@ def read_filters(args):
         "gender": args.get("gender") if args.get("gender") in ("women", "men") else None,
         "styles": [s for s in args.getlist("style") if s in STYLES],
         "budget": args.get("budget") if args.get("budget") in BUDGETS else None,
-        "size": args.get("size") if args.get("size") in SIZES else None,
         "shops": [s for s in args.getlist("shop") if s in SHOPS],
 
         "sort": args.get("sort") if args.get("sort") in SORTS else "random",
@@ -64,8 +63,6 @@ def active_chips(f):
         chips.append((s, without("style", s)))
     if f["budget"]:
         chips.append((BUDGETS[f["budget"]][0], without("budget")))
-    if f["size"]:
-        chips.append((f"Size {f['size']}", without("size")))
     for s in f["shops"]:
         chips.append((s, without("shop", s)))
     if f["q"]:
@@ -91,7 +88,7 @@ def feed():
         featured = [get_look(l["id"]) for l in looks[:FEATURED]]
     return render_template(
         "feed.html", looks=looks, count=count, f=f, chips=active_chips(f), featured=featured,
-        occasions=OCCASIONS, genders=GENDERS, styles=STYLES, budgets=BUDGETS, sizes=SIZES, shops=SHOPS, sorts=SORTS,
+        occasions=OCCASIONS, genders=GENDERS, styles=STYLES, budgets=BUDGETS, shops=SHOPS, sorts=SORTS,
         short=SHORT, more_url=url_for("main.feed", **more_args) if count > len(looks) else None,
     )
 
