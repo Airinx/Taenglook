@@ -1,7 +1,7 @@
 name: GitHub Pages preview
+# Runs only by hand: GitHub Pages is off while the repo is private (free plan), so every push failed.
+# If the repo goes public again, add back:  push: { branches: [main] }
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
